@@ -1,6 +1,6 @@
 # ChatGPT MD Changelog
 
-## Unreleased
+## v3.3.2 - Request Host Guard and Dependency Upgrades
 
 - Security: a note's frontmatter `url` no longer sends the stored provider API key, note text, or linked-note content to an untrusted host without a one-time approval naming the host and provider. Approvals are listed under **Trusted Custom Hosts** in settings and can be revoked there.
 - Model listing (the model picker and startup fetch) only uses the addresses configured in settings; a per-note URL no longer contributes models to the picker.
