@@ -29,8 +29,8 @@ Lint runs the official Obsidian plugin rules via `eslint-plugin-obsidianmd`. Exp
 ## Compatibility floor and dependency pins
 
 - `minAppVersion` is **1.11.4**, pinned by the SecretStorage/`SecretComponent` credential APIs (`ApiAuthService`). Copilot uses the same floor.
-- The `obsidian` devDependency is pinned to the same **1.11.4** so `tsc` enforces the floor alongside the lint rule. Never set it back to `latest`.
-- `@codemirror/state` (`6.5.0`) and `@codemirror/view` (`6.38.6`) must stay exact: `obsidian` declares them as exact peers.
+- The `obsidian` devDependency is pinned to the exact version the CodeMirror peers below match (currently **1.16.0**, newer than `minAppVersion`). Never set it back to `latest`. Prefer APIs available at `minAppVersion` at runtime; the lint rule still validates against `minAppVersion`.
+- `@codemirror/state` (`6.7.6`) and `@codemirror/view` (`6.43.13`) must stay exact and must equal the exact peers declared by the pinned `obsidian` version. When bumping `obsidian`, re-pin both to its `peerDependencies` (latest is not always the matching one).
 - `typescript` is 6.x latest (`<6.1.0`): TypeScript 7 is blocked by `@typescript-eslint` peer ranges.
 - When raising `minAppVersion`, update the `obsidian` typings pin in the same change.
 
