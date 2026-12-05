@@ -12,6 +12,7 @@ Current high-value modules:
 - `EditorHelpers.ts` — simple editor mutations
 - `ErrorMessageFormatter.ts` — HTTP/user error messages
 - `FrontmatterHelpers.ts` — registry-derived defaults and URL maps
+- `HostTrust.ts` — decides whether a note-chosen request URL may be used for a provider (configured origins, approved hosts, model-implied provider); never reads trust from merged frontmatter
 - `Logger.ts` — debug gating and recursive credential redaction
 - `MessageHelpers.ts` — links, comments, and message splitting
 - `ModelFilteringHelper.ts` — internal model-ID parsing

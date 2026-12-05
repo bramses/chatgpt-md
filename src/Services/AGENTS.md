@@ -24,6 +24,8 @@ Production YAML parsing uses Obsidian's parser. Persisted keys and model prefixe
 
 Never bypass execution approval or vault/web result selection. Never include unselected content in model context.
 
+`HostTrustService` guards request URLs chosen by note frontmatter: before anything is sent, every involved provider (the resolved service and the provider implied by the model) must trust the URL's origin, or the user must approve the host once (`CustomHostApprovalModal`). The approved-host list lives in the `trustedCustomHosts` setting and is read only from plugin settings. Do not add request paths that join a credential or note content to a frontmatter URL without going through it.
+
 ## Dependency wiring
 
 `core/ServiceContainer.ts` is the sole composition root. Constructors do not start unobserved async work. Do not add hidden fallback services, late setters, static callbacks, a service locator, or a DI framework.

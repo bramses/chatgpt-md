@@ -55,6 +55,7 @@ enableToolCalling: boolean; // Master switch for tools
 toolEnabledModels: string; // Whitelist of models (supports wildcards)
 debugMode: boolean; // Enable debug logging
 pluginSystemMessage: string; // Context for LLMs
+trustedCustomHosts: string; // Approved note-chosen hosts, one `<provider id> <origin>` per line; read only from plugin settings
 ```
 
 **Web Search**:

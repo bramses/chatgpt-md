@@ -167,6 +167,12 @@ Asks user to create missing folders when chat/template/agent folder doesn't exis
 
 Replaces `window.confirm` (discouraged by Obsidian guidelines). Takes title/body/confirmText and an async `onConfirm`.
 
+### CustomHostApprovalModal.ts
+
+**One-time approval for a host chosen by note frontmatter**
+
+Shown by `HostTrustService` when a note's `url` points somewhere other than the configured provider address. Names the host and providers and states what will be sent. "Don't send" is the primary (CTA) button and "Trust this host" is the warning button; closing the modal declines, and a render failure closes and declines so callers never wait on a broken dialog.
+
 ## Styling conventions
 
 - All styling lives in `styles.css` as `chatgpt-md-`-prefixed classes; never assign `element.style.*` in views (`obsidianmd/no-static-styles-assignment` enforces it)

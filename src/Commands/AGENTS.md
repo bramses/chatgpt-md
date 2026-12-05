@@ -53,6 +53,8 @@ Flow:
 6. Stream response to editor via StreamingHandler
 7. Optional auto title inference after 4+ messages
 
+Before anything is sent, the request URL is checked through `hostTrustService.authorizeRequestUrl(providerIds, url)`, covering both the resolved service and the provider implied by the model prefix. Title inference re-checks without prompting and is skipped when the host is not trusted.
+
 Uses `ServiceContainer` for dependency injection.
 
 `buildSystemMessages()` prepends system messages in order: agent body first, then `system_commands` array entries. API errors are passed to `ErrorService.handleApiError()` with model and URL context so user-facing errors show the exact failing endpoint/model.
@@ -62,6 +64,7 @@ Uses `ServiceContainer` for dependency injection.
 **Model selection modal**
 
 - Opens AiModelSuggestModal (shows cached models immediately, fetches fresh in background)
+- Model fetches use only the addresses configured in settings; a note's frontmatter URLs are never used, because those requests carry every stored API key
 - `initializeAvailableModels()` - Fetches models from all configured providers at startup
 - `getAvailableModels()` - Returns cached model list for agent creation modal
 - Updates note frontmatter when selected
