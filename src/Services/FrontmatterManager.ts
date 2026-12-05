@@ -31,7 +31,7 @@ export class FrontmatterManager {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       Logger.error("[FrontmatterManager] Error updating frontmatter field", { error });
-      throw new Error(`Failed to update frontmatter field '${key}': ${message}`);
+      throw new Error(`Failed to update frontmatter field '${key}': ${message}`, { cause: error });
     }
   }
 }

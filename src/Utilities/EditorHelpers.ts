@@ -33,7 +33,7 @@ export function moveCursorToEnd(editor: Editor): void {
     };
     editor.setCursor(newCursor);
   } catch (err) {
-    throw new Error(`Error moving cursor to end of file: ${toErrorMessage(err)}`);
+    throw new Error(`Error moving cursor to end of file: ${toErrorMessage(err)}`, { cause: err });
   }
 }
 

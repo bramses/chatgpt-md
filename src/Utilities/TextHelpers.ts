@@ -41,7 +41,7 @@ export const extractRoleAndMessage = (message: string) => {
       content: contentSections.join("\n").trim(),
     };
   } catch (error) {
-    throw new Error(`Failed to extract role and message: ${toErrorMessage(error)}`);
+    throw new Error(`Failed to extract role and message: ${toErrorMessage(error)}`, { cause: error });
   }
 };
 

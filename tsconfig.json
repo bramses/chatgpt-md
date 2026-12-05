@@ -18,7 +18,8 @@
     "strictPropertyInitialization": false,
     "useUnknownInCatchVariables": true,
     "types": ["node"],
-    "lib": ["DOM", "ES2020"]
+    "lib": ["DOM", "ES2020", "ES2022.Error"]
+
   },
   "include": ["src/**/*.ts"],
   "exclude": ["src/**/*.test.ts", "src/__mocks__/**"]
