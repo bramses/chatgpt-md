@@ -11,6 +11,7 @@ import { ApiAuthService } from "src/Services/ApiAuthService";
 import { AiProviderService } from "src/Services/AiProviderService";
 import { SettingsService } from "src/Services/SettingsService";
 import { ToolService } from "src/Services/ToolService";
+import { HostTrustService } from "src/Services/HostTrustService";
 import { VaultSearchService } from "src/Services/VaultSearchService";
 import { WebSearchService } from "src/Services/WebSearchService";
 import { AgentService } from "src/Services/AgentService";
@@ -56,6 +57,9 @@ export class ServiceContainer {
   readonly webSearchService: WebSearchService;
   readonly toolService: ToolService;
 
+  // Credential guard for request URLs chosen by note frontmatter
+  readonly hostTrustService: HostTrustService;
+
   private constructor(
     app: App,
     plugin: Plugin,
@@ -72,7 +76,8 @@ export class ServiceContainer {
     agentService: AgentService,
     vaultSearchService: VaultSearchService,
     webSearchService: WebSearchService,
-    toolService: ToolService
+    toolService: ToolService,
+    hostTrustService: HostTrustService
   ) {
     this.app = app;
     this.plugin = plugin;
@@ -90,6 +95,7 @@ export class ServiceContainer {
     this.vaultSearchService = vaultSearchService;
     this.webSearchService = webSearchService;
     this.toolService = toolService;
+    this.hostTrustService = hostTrustService;
   }
 
   /**
@@ -137,7 +143,8 @@ export class ServiceContainer {
       agentService,
       vaultSearchService,
       webSearchService,
-      toolService
+      toolService,
+      new HostTrustService(app, settingsService, infrastructure.apiAuthService)
     );
   }
 

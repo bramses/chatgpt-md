@@ -121,14 +121,21 @@ class MockValueComponent<T> {
   }
 }
 
+export const buttonComponentInstances: ButtonComponent[] = [];
+
 export class ButtonComponent {
   click?: () => unknown;
   setButtonText = jest.fn(() => this);
+  setCta = jest.fn(() => this);
   setWarning = jest.fn(() => this);
   onClick = jest.fn((callback: () => unknown) => {
     this.click = callback;
     return this;
   });
+
+  constructor() {
+    buttonComponentInstances.push(this);
+  }
 }
 
 export const secretComponentInstances: SecretComponent[] = [];

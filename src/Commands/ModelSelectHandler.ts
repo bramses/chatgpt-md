@@ -1,8 +1,7 @@
 import { Editor, MarkdownView } from "obsidian";
 import { ServiceContainer } from "src/core/ServiceContainer";
 import { AiModelSuggestModal } from "src/Views/AiModelSuggestModel";
-import { getProviderDefinitions } from "src/Services/Providers/ProviderRegistry";
-import { fetchAvailableModels, getAiApiUrls, getDefaultApiUrls } from "./CommandUtilities";
+import { fetchAvailableModels, getDefaultApiUrls } from "./CommandUtilities";
 import { CommandMetadata, EditorViewCommandHandler } from "./CommandHandler";
 import { Logger } from "src/Utilities/Logger";
 
@@ -42,15 +41,9 @@ export class ModelSelectHandler implements EditorViewCommandHandler {
     // --- Step 2: Fetch fresh models asynchronously ---
     void (async () => {
       try {
-        const frontmatter = await editorService.getFrontmatter(view);
-        const frontmatterUrls = getAiApiUrls(frontmatter);
-        const currentUrls = Object.fromEntries(
-          getProviderDefinitions().map((provider) => {
-            const url =
-              frontmatter[provider.urlSetting] || settings[provider.urlSetting] || frontmatterUrls[provider.id];
-            return [provider.id, typeof url === "string" ? url : ""];
-          })
-        );
+        // Only addresses from settings: this request carries every stored API key,
+        // so a URL taken from note frontmatter must not receive it.
+        const currentUrls = getDefaultApiUrls(settings);
 
         const aiService = this.services.aiProviderService();
         const freshModels = await fetchAvailableModels(aiService, currentUrls, apiAuthService, settingsService);

@@ -18,6 +18,7 @@ import { getAiApiUrls } from "./CommandUtilities";
 import { AbortableAiService } from "./StopStreamingHandler";
 import { CommandMetadata, EditorViewCommandHandler } from "./CommandHandler";
 import { toErrorMessage } from "src/Utilities/AiErrorFormatter";
+import { describeRequestUrl, getProviderLabel, getRequestProviderIds } from "src/Utilities/HostTrust";
 
 /**
  * Handler for the main chat command
@@ -55,7 +56,12 @@ export class ChatHandler implements EditorViewCommandHandler {
     const aiService = this.services.aiProviderService();
     this.stopStreamingHandler.setCurrentAiService(aiService);
 
+    // Request destination from merged frontmatter; guarded below before any key is sent
+    const requestUrl = frontmatter.url || getAiApiUrls(frontmatter)[frontmatter.aiService];
+
     try {
+      if (!(await this.authorizeRequestHost(frontmatter, requestUrl))) return;
+
       // Get messages from editor
       const { messagesWithRole: messagesWithRoleAndMessage, messages } = await editorService.getMessagesFromEditor(
         editor,
@@ -81,7 +87,7 @@ export class ChatHandler implements EditorViewCommandHandler {
         messagesWithRoleAndMessage,
         frontmatter,
         getHeadingPrefix(settings.headingLevel),
-        frontmatter.url || getAiApiUrls(frontmatter)[frontmatter.aiService],
+        requestUrl,
         editor,
         settings.generateAtCursor,
         apiKeyToUse,
@@ -101,13 +107,29 @@ export class ChatHandler implements EditorViewCommandHandler {
         showNotification: true,
         context: {
           model: frontmatter.model,
-          url: frontmatter.url || getAiApiUrls(frontmatter)[frontmatter.aiService],
+          url: requestUrl,
         },
       });
     } finally {
       this.stopStreamingHandler.clearCurrentAiService(aiService);
       this.updateStatusBar("");
     }
+  }
+
+  /**
+   * Ask before anything goes to a host the note chose; explain when declined.
+   */
+  private async authorizeRequestHost(frontmatter: MergedFrontmatterConfig, requestUrl: string): Promise<boolean> {
+    const providerIds = getRequestProviderIds(frontmatter.aiService, frontmatter.model, requestUrl);
+    if (await this.services.hostTrustService.authorizeRequestUrl(providerIds, requestUrl)) return true;
+
+    const providers = providerIds.map(getProviderLabel).join(", ");
+    new Notice(
+      `${PLUGIN_PREFIX} Nothing was sent. This note uses ${describeRequestUrl(requestUrl)}, which is not your ` +
+        `configured ${providers} address. Check the url in this note's frontmatter.`,
+      NOTICE_DURATION_LONG_MS
+    );
+    return false;
   }
 
   private async maybeInferTitle(
@@ -122,6 +144,15 @@ export class ChatHandler implements EditorViewCommandHandler {
 
     const settingsWithApiKey = this.buildTitleInferenceSettings(settings, frontmatter);
     if (!this.ensureTitleInferenceModel(settingsWithApiKey, frontmatter.aiService)) return;
+
+    // Never prompts: proceeds only when the host is already trusted (the chat
+    // request may have just been approved for it).
+    const titleUrl = settingsWithApiKey.url ?? "";
+    // Title inference selects its key by model, so guard on the model's provider too.
+    const providerIds = getRequestProviderIds(frontmatter.aiService, settingsWithApiKey.model ?? "", titleUrl);
+    if (!(await this.services.hostTrustService.authorizeRequestUrl(providerIds, titleUrl, { prompt: false }))) {
+      return;
+    }
 
     await aiService.inferTitle(view, settingsWithApiKey, messages, this.services.editorService);
   }

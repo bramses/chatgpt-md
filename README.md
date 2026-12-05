@@ -234,6 +234,7 @@ A: A reusable AI persona. Like having different experts on call—writing coach 
 - Chat messages and automatically expanded `[[linked notes]]` are sent to the selected provider
 - AI tools require approval before execution, and vault/web search results must be selected before sharing
 - Custom web-search endpoints receive your query and any configured bearer credential
+- A note's frontmatter `url` can point requests elsewhere, but a host other than your configured provider address asks for a one-time approval before anything (API key, note text, linked notes) is sent. Review or revoke approvals under **Settings → ChatGPT MD → Trusted Custom Hosts**
 - No tracking from this plugin
 
 See [`SECURITY.md`](SECURITY.md) for vulnerability reporting and the full data model.

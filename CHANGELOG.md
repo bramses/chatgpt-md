@@ -1,5 +1,10 @@
 # ChatGPT MD Changelog
 
+## Unreleased
+
+- Security: a note's frontmatter `url` no longer sends the stored provider API key, note text, or linked-note content to an untrusted host without a one-time approval naming the host and provider. Approvals are listed under **Trusted Custom Hosts** in settings and can be revoked there.
+- Model listing (the model picker and startup fetch) only uses the addresses configured in settings; a per-note URL no longer contributes models to the picker.
+- Upgrades non-major dependencies (AI SDK family, zod, ESLint, Jest, Prettier).
 ## v3.3.1 - Dependency Upgrades and Agent Instruction Migration
 
 - Upgrades the Vercel AI SDK family (ai 7.0.85), zod 4.5.4, and dev tooling (TypeScript 6.0.3, ESLint 10.9, Jest 30.5).

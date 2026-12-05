@@ -1,6 +1,7 @@
 import { Editor, MarkdownView, Notice } from "obsidian";
 import { ServiceContainer } from "src/core/ServiceContainer";
-import { AI_SERVICE_OPENROUTER, INFER_TITLE_COMMAND_ID } from "src/Constants";
+import { AI_SERVICE_OPENROUTER, INFER_TITLE_COMMAND_ID, NOTICE_DURATION_LONG_MS, PLUGIN_PREFIX } from "src/Constants";
+import { describeRequestUrl, getProviderLabel, getRequestProviderIds } from "src/Utilities/HostTrust";
 import { getAiApiUrls } from "./CommandUtilities";
 import { CommandMetadata, EditorViewCommandHandler, StatusBarManager } from "./CommandHandler";
 import { AbortableAiService } from "./StopStreamingHandler";
@@ -39,12 +40,24 @@ export class InferTitleHandler implements EditorViewCommandHandler {
     this.stopStreamingHandler.setCurrentAiService(aiService);
 
     try {
+      const requestUrl = frontmatter.url || getAiApiUrls(frontmatter)[frontmatter.aiService];
+      const providerIds = getRequestProviderIds(frontmatter.aiService, frontmatter.model, requestUrl);
+      if (!(await this.services.hostTrustService.authorizeRequestUrl(providerIds, requestUrl))) {
+        const providers = providerIds.map(getProviderLabel).join(", ");
+        new Notice(
+          `${PLUGIN_PREFIX} Nothing was sent. This note uses ${describeRequestUrl(requestUrl)}, which is not your ` +
+            `configured ${providers} address. Check the url in this note's frontmatter.`,
+          NOTICE_DURATION_LONG_MS
+        );
+        return;
+      }
+
       const { messages } = await editorService.getMessagesFromEditor(editor, settings);
       const settingsWithApiKey = {
         ...settings,
         ...frontmatter,
         openrouterApiKey: apiAuthService.getApiKey(settings, AI_SERVICE_OPENROUTER),
-        url: frontmatter.url || getAiApiUrls(frontmatter)[frontmatter.aiService],
+        url: requestUrl,
       };
 
       await aiService.inferTitle(view, settingsWithApiKey, messages, editorService);

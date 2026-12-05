@@ -495,6 +495,16 @@ const SETTINGS_SCHEMA: SettingDefinition[] = [
     type: "toggle",
     group: "Tool Calling",
   },
+  {
+    id: "trustedCustomHosts",
+    name: "Trusted Custom Hosts",
+    description:
+      "Hosts you approved to receive a provider API key when a note sets its own url. " +
+      "One `<provider id> <address>` per line. Remove a line to stop trusting that host.",
+    type: "textarea",
+    placeholder: "",
+    group: "Chat Behavior",
+  },
 ];
 
 export function createSettingsSchema(settings: ChatGPT_MDSettings): SettingDefinition[] {

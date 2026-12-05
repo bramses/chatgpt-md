@@ -26,6 +26,7 @@ The maintainers will acknowledge and triage reports as availability permits and 
 - Replacing or clearing a reference does not delete the old Obsidian credential; its lifecycle remains user-managed.
 - If either secure capability is unavailable, the plugin uses its legacy plaintext fields and controls. A downgrade after migration may require keys to be re-entered; reference IDs are never used as credentials.
 - Cloud-provider chats send conversation text and expanded linked-note content to the selected provider.
+- A note's frontmatter `url` can redirect requests, but nothing (API key, note text, linked-note content) is sent to a host other than the address configured for the provider or the default chat frontmatter without a one-time approval naming the host and provider. Approvals are listed under **Trusted Custom Hosts** in settings and can be revoked there. Model listing only uses addresses from settings.
 - Ollama and LM Studio remain local only when their configured URLs point to local services.
 - AI tools require approval before execution. Vault and web-search results require selection before their content is sent back to the model.
 - Custom web-search endpoints receive the search query and, when configured, a bearer credential.
