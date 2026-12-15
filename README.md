@@ -148,7 +148,7 @@ You: Select what to share ✓
 
 OpenAI search-preview models such as `openai@gpt-4o-mini-search-preview` are supported through OpenAI's chat-completions endpoint.
 
-For Atlas Cloud, create an API key in the [Atlas Cloud console](https://www.atlascloud.ai/), add it under Settings → ChatGPT MD → API Keys, and select any text model returned by the provider's model list. Atlas Cloud remains optional; existing provider defaults are unchanged.
+For Atlas Cloud, create an API key in the [Atlas Cloud console](https://www.atlascloud.ai/?utm_source=github&utm_medium=link&utm_campaign=chatgpt-md), add it under Settings → ChatGPT MD → API Keys, and select any text model returned by the provider's model list. Atlas Cloud remains optional; existing provider defaults are unchanged.
 
 ---
 
