@@ -310,3 +310,7 @@ function unquote(value: string): string {
 export const moment = jest.fn(() => ({
   format: jest.fn(() => "2024-02-08"),
 }));
+
+export class SuggestModal {
+  constructor(public app: App) {}
+}
