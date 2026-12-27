@@ -1,4 +1,5 @@
 import { requestUrl } from "obsidian";
+import { PLUGIN_VERSION } from "src/Constants";
 import { WebSearchResult } from "src/Models/Tool";
 
 const PARALLEL_MCP_URL = "https://mcp.parallel.ai/mcp";
@@ -79,7 +80,7 @@ export async function searchParallel(query: string, limit: number): Promise<WebS
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     Accept: "application/json, text/event-stream",
-    "User-Agent": "ChatGPT-MD/3.3.1",
+    "User-Agent": `ChatGPT-MD/${PLUGIN_VERSION}`,
   };
   const initialized = await postMcp(headers, {
     jsonrpc: "2.0",
@@ -88,7 +89,7 @@ export async function searchParallel(query: string, limit: number): Promise<WebS
     params: {
       protocolVersion: PROTOCOL_VERSION,
       capabilities: {},
-      clientInfo: { name: "chatgpt-md", version: "3.3.1" },
+      clientInfo: { name: "chatgpt-md", version: PLUGIN_VERSION },
     },
   });
   const initialization = rpcResult(initialized.text, 1);

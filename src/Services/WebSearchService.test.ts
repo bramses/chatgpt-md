@@ -1,5 +1,6 @@
 import { jest } from "@jest/globals";
 import { requestUrl } from "obsidian";
+import manifest from "../../manifest.json" with { type: "json" };
 import { WebSearchService } from "./WebSearchService";
 
 const request = jest.mocked(requestUrl);
@@ -39,7 +40,8 @@ describe("Parallel web search", () => {
     );
     expect(calls.map((call) => call.method)).toEqual(["POST", "POST", "POST", "DELETE"]);
     expect(calls.every((call) => call.url === "https://mcp.parallel.ai/mcp")).toBe(true);
-    expect(calls.every((call) => call.headers["User-Agent"] === "ChatGPT-MD/3.3.1")).toBe(true);
+    expect(calls.every((call) => call.headers["User-Agent"] === `ChatGPT-MD/${manifest.version}`)).toBe(true);
+    expect(JSON.parse(calls[0].body!).params.clientInfo).toEqual({ name: "chatgpt-md", version: manifest.version });
     expect(calls[2].headers["Mcp-Session-Id"]).toBe("test-session");
     expect(JSON.parse(calls[1].body!)).toEqual({ jsonrpc: "2.0", method: "notifications/initialized" });
     expect(JSON.parse(calls[2].body!)).toEqual({
