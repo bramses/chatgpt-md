@@ -14,12 +14,17 @@ import {
   PLUGIN_PREFIX,
 } from "src/Constants";
 // DEFAULT_*_CONFIG imports removed - using getDefaultModelForService instead
-import { getAiApiUrls, withChatTarget } from "./CommandUtilities";
+import { getAiApiUrls, validateModelProvider, withChatTarget } from "./CommandUtilities";
 import { ChatTarget, ChatTargetError } from "src/Services/ChatTarget";
 import { AbortableAiService } from "./StopStreamingHandler";
 import { CommandMetadata, EditorViewCommandHandler } from "./CommandHandler";
 import { toErrorMessage } from "src/Utilities/AiErrorFormatter";
-import { describeRequestUrl, getProviderLabel, getRequestProviderIds } from "src/Utilities/HostTrust";
+import {
+  describeRequestUrl,
+  getProviderLabel,
+  getRequestProviderIds,
+  getTitleProviderIds,
+} from "src/Utilities/HostTrust";
 
 /**
  * Handler for the main chat command
@@ -58,6 +63,7 @@ export class ChatHandler implements EditorViewCommandHandler {
     const settings = settingsService.getSettings();
     const frontmatter: MergedFrontmatterConfig = await editorService.getFrontmatter(view);
     target.requireEditor();
+    if (!validateModelProvider(frontmatter)) return;
 
     const aiService = this.services.aiProviderService();
     this.stopStreamingHandler.setCurrentAiService(aiService);
@@ -163,7 +169,7 @@ export class ChatHandler implements EditorViewCommandHandler {
     // request may have just been approved for it).
     const titleUrl = settingsWithApiKey.url ?? "";
     // Title inference selects its key by model, so guard on the model's provider too.
-    const providerIds = getRequestProviderIds(frontmatter.aiService, settingsWithApiKey.model ?? "", titleUrl);
+    const providerIds = getTitleProviderIds(frontmatter.aiService, settingsWithApiKey.model ?? "", titleUrl);
     if (!(await this.services.hostTrustService.authorizeRequestUrl(providerIds, titleUrl, { prompt: false }))) {
       return;
     }

@@ -1,5 +1,9 @@
 import { ChatGPT_MDSettings } from "src/Models/Config";
-import { findProviderDefinition, getProviderDefinitions } from "src/Services/Providers/ProviderRegistry";
+import {
+  findProviderDefinition,
+  getModelProviderId,
+  getProviderDefinitions,
+} from "src/Services/Providers/ProviderRegistry";
 import { aiProviderFromUrl } from "src/Utilities/ProviderHelpers";
 import { parseSettingsFrontmatter } from "src/Utilities/YamlHelpers";
 
@@ -74,6 +78,11 @@ export function isUrlTrustedForProvider(url: string, providerId: string, setting
  */
 export function getRequestProviderIds(aiService: string, model: string, url: string): string[] {
   return [...new Set([aiService, aiProviderFromUrl(url, model)].filter((id): id is string => Boolean(id)))];
+}
+
+/** A bare model can resolve to a legacy service by URL or key, but titles use the adapter's credential. */
+export function getTitleProviderIds(aiService: string, model: string, url: string): string[] {
+  return [...new Set([...getRequestProviderIds(aiService, model, url), getModelProviderId(model)])];
 }
 
 /** The configured address of a provider, for display next to an untrusted host. */

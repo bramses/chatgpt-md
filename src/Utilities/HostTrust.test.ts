@@ -38,6 +38,12 @@ describe("getRequestUrlOrigin", () => {
 });
 
 describe("isUrlTrustedForProvider", () => {
+  it("trusts the Atlas Cloud default address for atlascloud only", () => {
+    expect(isUrlTrustedForProvider("https://api.atlascloud.ai/v1", "atlascloud", settingsWith())).toBe(true);
+    expect(isUrlTrustedForProvider("https://api.atlascloud.ai/v1", "openai", settingsWith())).toBe(false);
+    expect(isUrlTrustedForProvider(ATTACKER_URL, "atlascloud", settingsWith())).toBe(false);
+  });
+
   it("allows the address configured in settings", () => {
     expect(isUrlTrustedForProvider("https://api.openai.com/v1", "openai", settingsWith())).toBe(true);
   });

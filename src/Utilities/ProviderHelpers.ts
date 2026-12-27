@@ -1,3 +1,4 @@
+import { findProviderByModel } from "src/Services/Providers/ProviderRegistry";
 import { isValidApiKey } from "src/Services/ApiAuthService";
 import {
   AI_SERVICE_ANTHROPIC,
@@ -18,25 +19,12 @@ export const aiProviderFromUrl = (url?: string, model?: string): string | undefi
     return undefined;
   }
 
-  // Canonical: Check explicit provider prefixes
-  const prefixMap: [string, string][] = [
-    ["openai@", AI_SERVICE_OPENAI],
-    ["anthropic@", AI_SERVICE_ANTHROPIC],
-    ["gemini@", AI_SERVICE_GEMINI],
-    ["ollama@", AI_SERVICE_OLLAMA],
-    ["lmstudio@", AI_SERVICE_LMSTUDIO],
-    ["openrouter@", AI_SERVICE_OPENROUTER],
-    ["zai@", AI_SERVICE_ZAI],
-    ["local@", AI_SERVICE_OLLAMA], // backward compatibility
-  ];
+  const provider = findProviderByModel(model);
+  if (provider) return provider.id;
+  if (model.startsWith("local@")) return AI_SERVICE_OLLAMA; // Legacy alias
 
-  for (const [prefix, provider] of prefixMap) {
-    if (model.startsWith(prefix)) {
-      return provider;
-    }
-  }
-
-  // URL-based detection (no explicit prefix)
+  // Keep URL inference limited to legacy providers. A compatible endpoint
+  // alone must not change which credential an existing note uses.
   if (url) {
     // Remove trailing slash for comparison
     const normalizedUrl = url.replace(/\/$/, "");

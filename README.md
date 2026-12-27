@@ -130,6 +130,7 @@ You: Select what to share ✓
 | Provider | Why Use It | Cost |
 |----------|-----------|------|
 | **OpenAI** | Reliable, GPT-4 | Pay per use |
+| **Atlas Cloud** | OpenAI-compatible access to multiple text models | Pay per use |
 | **Anthropic** | Claude, great for long docs | Pay per use |
 | **Gemini** | Google's models | Pay per use |
 | **OpenRouter** | Access to ALL models | Pay per use |
@@ -139,12 +140,15 @@ You: Select what to share ✓
 
 **Model prefix examples:**
 - OpenAI: `openai@gpt-4.1-mini` (unprefixed OpenAI model IDs also work)
+- Atlas Cloud: `atlascloud@deepseek-ai/deepseek-v4-pro`
 - Anthropic: `anthropic@claude-sonnet-4-20250514`
 - Gemini: `gemini@gemini-2.5-flash-lite`
 - OpenRouter: `openrouter@openai/gpt-4.1-mini`
 - Local: `ollama@llama3.2` or `lmstudio@model-name`
 
 OpenAI search-preview models such as `openai@gpt-4o-mini-search-preview` are supported through OpenAI's chat-completions endpoint.
+
+For Atlas Cloud, add a key from the [Atlas Cloud console](https://www.atlascloud.ai/) under Settings → ChatGPT MD → API Keys. Choose a model with **Select Model** or use `atlascloud@model-id` in the note. Adding the key or setting a URL alone does not select Atlas Cloud.
 
 ---
 
@@ -206,7 +210,7 @@ A: `llama3.2` is great for general use. `deepseek-r1:7b` for reasoning. Try a fe
 
 **Q: Is my data private?**
 
-A: With OpenAI/Anthropic, your messages go to their servers. With Ollama/LM Studio, everything stays on your computer. Your choice.
+A: With cloud providers such as OpenAI, Atlas Cloud, or Anthropic, your messages go to that provider. With Ollama/LM Studio, everything stays on your computer. Your choice.
 
 **Q: What's an "agent"?**
 
@@ -233,6 +237,7 @@ A: A reusable AI persona. Like having different experts on call—writing coach 
 - Older or partially capable Obsidian versions keep the legacy plaintext controls and behavior. After migrating and then downgrading, re-enter keys because secure references are never sent as credentials.
 
 **Always:**
+- Chat and title requests use credentials from plugin settings. A note or agent cannot override a key or secret reference. Automatic titles are skipped if their provider does not have approval for the destination.
 - Chat messages and automatically expanded `[[linked notes]]` are sent to the selected provider
 - AI tools require approval before execution, and vault/web search results must be selected before sharing
 - Custom web-search endpoints receive your query and any configured bearer credential

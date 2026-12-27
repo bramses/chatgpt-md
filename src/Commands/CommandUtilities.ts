@@ -1,11 +1,16 @@
 import { App, Editor, MarkdownView, Notice } from "obsidian";
 import { ChatTarget, ChatTargetError } from "src/Services/ChatTarget";
 import { isValidApiKey } from "src/Services/ApiAuthService";
-import { ChatGPT_MDSettings } from "src/Models/Config";
+import { ChatGPT_MDSettings, MergedFrontmatterConfig } from "src/Models/Config";
 import { IAiApiService } from "src/Types/AiTypes";
 import { FETCH_MODELS_TIMEOUT_MS } from "src/Constants";
 import { getApiUrlsFromFrontmatter } from "src/Utilities/FrontmatterHelpers";
-import { getProviderDefinitions, getProviderUrl } from "src/Services/Providers/ProviderRegistry";
+import {
+  findProviderDefinition,
+  getProviderDefinitions,
+  findProviderByModel,
+  getProviderUrl,
+} from "src/Services/Providers/ProviderRegistry";
 import { Logger } from "src/Utilities/Logger";
 
 /** Capture the file before frontmatter resolution or a host approval can yield. */
@@ -30,6 +35,16 @@ export async function withChatTarget(
   } finally {
     target.dispose();
   }
+}
+
+/** Chat selects a key by service, while the adapter and title use the model prefix. */
+export function validateModelProvider({ aiService, model }: MergedFrontmatterConfig): boolean {
+  const selected = findProviderByModel(model);
+  if (selected?.id === aiService) return true;
+  if (!selected?.requiresModelPrefix && !findProviderDefinition(aiService)?.requiresModelPrefix) return true;
+
+  new Notice("Nothing was sent. Use the model picker and remove any conflicting aiService from the note.");
+  return false;
 }
 
 /**

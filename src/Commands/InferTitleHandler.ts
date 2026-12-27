@@ -1,8 +1,8 @@
 import { Editor, MarkdownView, Notice } from "obsidian";
 import { ServiceContainer } from "src/core/ServiceContainer";
 import { AI_SERVICE_OPENROUTER, INFER_TITLE_COMMAND_ID, NOTICE_DURATION_LONG_MS, PLUGIN_PREFIX } from "src/Constants";
-import { describeRequestUrl, getProviderLabel, getRequestProviderIds } from "src/Utilities/HostTrust";
-import { getAiApiUrls, withChatTarget } from "./CommandUtilities";
+import { describeRequestUrl, getProviderLabel, getTitleProviderIds } from "src/Utilities/HostTrust";
+import { getAiApiUrls, validateModelProvider, withChatTarget } from "./CommandUtilities";
 import type { ChatTarget } from "src/Services/ChatTarget";
 import { CommandMetadata, EditorViewCommandHandler, StatusBarManager } from "./CommandHandler";
 import { AbortableAiService } from "./StopStreamingHandler";
@@ -34,6 +34,7 @@ export class InferTitleHandler implements EditorViewCommandHandler {
     // Get frontmatter
     const frontmatter = await editorService.getFrontmatter(view);
     target.requireEditor();
+    if (!validateModelProvider(frontmatter)) return;
     const aiService = this.services.aiProviderService();
 
     // Ensure model is set
@@ -47,7 +48,7 @@ export class InferTitleHandler implements EditorViewCommandHandler {
 
     try {
       const requestUrl = frontmatter.url || getAiApiUrls(frontmatter)[frontmatter.aiService];
-      const providerIds = getRequestProviderIds(frontmatter.aiService, frontmatter.model, requestUrl);
+      const providerIds = getTitleProviderIds(frontmatter.aiService, frontmatter.model, requestUrl);
       if (!(await this.services.hostTrustService.authorizeRequestUrl(providerIds, requestUrl))) {
         const providers = providerIds.map(getProviderLabel).join(", ");
         new Notice(

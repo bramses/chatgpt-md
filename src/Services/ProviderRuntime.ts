@@ -1,7 +1,12 @@
 import { LanguageModel } from "ai";
 import { AiProviderConfig, ProviderAdapter, ProviderType } from "./Adapters/ProviderAdapter";
 import { ApiService } from "./ApiService";
-import { createProviderAdapters, getProviderDefinition, getProviderFactory } from "./Providers/ProviderRegistry";
+import {
+  createProviderAdapters,
+  getProviderDefinition,
+  getProviderFactory,
+  getModelProviderId,
+} from "./Providers/ProviderRegistry";
 import { AiProviderInstance } from "src/Types/ProviderTypes";
 import { Logger } from "src/Utilities/Logger";
 
@@ -19,8 +24,7 @@ export class ProviderRuntime {
   }
 
   selectFromModel(model: string): void {
-    const selected = [...this.adapters.entries()].find(([type]) => model.startsWith(`${type}@`));
-    this.setAdapter(selected?.[0] || "openai");
+    this.setAdapter(getModelProviderId(model));
   }
 
   selectProvider(type: ProviderType): boolean {

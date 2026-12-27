@@ -1,3 +1,4 @@
+import { getCredentialDefinitions } from "src/Services/Providers/ProviderRegistry";
 import { parseSettingValue } from "./ChatGPT_MDSettingsTab";
 import { createSettingsSchema, SettingDefinition } from "./settingsSchema";
 import { DEFAULT_SETTINGS } from "src/Models/Config";
@@ -7,12 +8,15 @@ function numericSetting(id: SettingDefinition["id"], name = "Value"): SettingDef
 }
 
 describe("credential settings schema", () => {
-  it("associates all six legacy fields with distinct reference fields", () => {
+  it("associates all legacy fields with distinct reference fields", () => {
     const credentials = createSettingsSchema(DEFAULT_SETTINGS).filter((setting) => setting.type === "credential");
 
-    expect(credentials).toHaveLength(6);
-    expect(new Set(credentials.map((setting) => setting.id)).size).toBe(6);
-    expect(new Set(credentials.map((setting) => setting.secretIdSetting)).size).toBe(6);
+    const fields = getCredentialDefinitions()
+      .map((c) => [c.legacySetting, c.secretIdSetting].join(":"))
+      .sort();
+    expect(credentials.map((s) => [s.id, s.secretIdSetting].join(":")).sort()).toEqual(fields);
+    expect(new Set(credentials.map((setting) => setting.id)).size).toBe(credentials.length);
+    expect(new Set(credentials.map((setting) => setting.secretIdSetting)).size).toBe(credentials.length);
   });
 });
 
@@ -24,6 +28,13 @@ describe("parseSettingValue", () => {
   it("rejects empty and non-numeric values", () => {
     expect(() => parseSettingValue(numericSetting("openaiDefaultMaxTokens"), "")).toThrow("valid number");
     expect(() => parseSettingValue(numericSetting("openaiDefaultMaxTokens"), "abc")).toThrow("valid number");
+  });
+
+  it.each(["atlascloud"] as const)("validates %s sampling parameters", (provider) => {
+    expect(() => parseSettingValue(numericSetting(`${provider}DefaultTemperature`), "3")).toThrow();
+    expect(() => parseSettingValue(numericSetting(`${provider}DefaultTopP`), "1.1")).toThrow();
+    expect(() => parseSettingValue(numericSetting(`${provider}DefaultPresencePenalty`), "-3")).toThrow();
+    expect(() => parseSettingValue(numericSetting(`${provider}DefaultFrequencyPenalty`), "3")).toThrow();
   });
 
   it("enforces documented ranges", () => {
