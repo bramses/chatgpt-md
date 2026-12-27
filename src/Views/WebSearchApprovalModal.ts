@@ -1,5 +1,6 @@
 import { App } from "obsidian";
 import { WebSearchApprovalDecision, WebSearchResult } from "src/Models/Tool";
+import { webResultExcerpt } from "src/Services/Tools/ToolResultFormatter";
 import { BaseApprovalModal } from "./BaseApprovalModal";
 
 /**
@@ -56,9 +57,10 @@ export class WebSearchApprovalModal extends BaseApprovalModal<WebSearchApprovalD
     });
     url.setAttr("target", "_blank");
 
-    if (result.snippet) {
+    const excerpt = webResultExcerpt(result);
+    if (excerpt) {
       label.createDiv({
-        text: result.snippet.substring(0, 150) + (result.snippet.length > 150 ? "..." : ""),
+        text: excerpt,
         cls: "chatgpt-md-selection-snippet",
       });
     }
