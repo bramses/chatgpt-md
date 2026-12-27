@@ -103,4 +103,9 @@ export abstract class BaseProviderAdapter implements ProviderAdapter {
   getApiPathSuffix(url?: string): string {
     return url?.replace(/\/+$/, "").endsWith("/v1") ? "" : "/v1";
   }
+
+  getApiBaseUrl(url: string): string {
+    const base = url.replace(/\/+$/, "");
+    return base + this.getApiPathSuffix(base);
+  }
 }

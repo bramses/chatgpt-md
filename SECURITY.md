@@ -27,6 +27,8 @@ The maintainers will acknowledge and triage reports as availability permits and 
 - If either secure capability is unavailable, the plugin uses its legacy plaintext fields and controls. A downgrade after migration may require keys to be re-entered; reference IDs are never used as credentials.
 - Cloud-provider chats send conversation text and expanded linked-note content to the selected provider.
 - A note's frontmatter `url` can redirect requests, but nothing (API key, note text, linked-note content) is sent to a host other than the address configured for the provider or the default chat frontmatter without a one-time approval naming the host and provider. Approvals are listed under **Trusted Custom Hosts** in settings and can be revoked there. Model listing only uses addresses from settings.
+- The optional `compatible@` gateway has no default address. It uses its own credential. The model picker requests a catalog only from the saved gateway, only when opened and only when no model ID is entered. The gateway may forward requests to other services.
+- Changing the gateway affects existing `compatible@` notes. The gateway ignores URLs from default chat frontmatter. Explicit note and agent URLs still require approval for a different origin. Check the selected key and revoke any old `compatible` approvals in **Trusted Custom Hosts** when switching servers.
 - Ollama and LM Studio remain local only when their configured URLs point to local services.
 - AI tools require approval before execution. Vault and web-search results require selection before their content is sent back to the model.
 - Custom web-search endpoints receive the search query and, when configured, a bearer credential.

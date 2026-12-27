@@ -159,6 +159,35 @@ const SETTINGS_SCHEMA: SettingDefinition[] = [
     group: "Chat Behavior",
   },
 
+  // Keep the gateway's three settings together, separate from the OpenAI Responses provider.
+  {
+    id: "compatibleUrl",
+    name: "Base URL",
+    description:
+      "Paste the API base URL or the full chat completions URL. A host alone uses /v1. Use HTTPS for remote servers. Clear this field to disable the gateway.",
+    type: "text",
+    placeholder: "https://gateway.example/v1",
+    group: "OpenAI-compatible",
+  },
+  {
+    id: "compatibleApiKey",
+    name: "API key (optional)",
+    description: "Use a separate key for this gateway. Leave empty for a server without authentication.",
+    type: "credential",
+    secretIdSetting: "compatibleApiKeySecretId",
+    placeholder: "Gateway API key",
+    group: "OpenAI-compatible",
+  },
+  {
+    id: "compatibleDefaultModel",
+    name: "Model ID (optional)",
+    description:
+      "Leave blank to discover models when you run Select Model. Enter an ID to skip discovery. Choose a compatible@ model in the picker to use this gateway.",
+    type: "text",
+    placeholder: "vendor/model-name",
+    group: "OpenAI-compatible",
+  },
+
   // OpenAI Defaults
   {
     id: "openaiUrl",
