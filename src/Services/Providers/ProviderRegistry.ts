@@ -69,6 +69,8 @@ export interface ProviderDefinition {
   id: AiServiceType;
   label: string;
   requiresApiKey: boolean;
+  /** Opt-in providers must agree with the model prefix before a request is authorized. */
+  requiresModelPrefix?: boolean;
   local: boolean;
   apiKeySetting?: ApiKeySettingKey;
   credential?: CredentialDefinition;
@@ -127,6 +129,7 @@ export const PROVIDER_DEFINITIONS: readonly ProviderDefinition[] = [
   {
     id: AI_SERVICE_ATLASCLOUD,
     label: "Atlas Cloud",
+    requiresModelPrefix: true,
     requiresApiKey: true,
     local: false,
     apiKeySetting: "atlascloudApiKey",
@@ -292,6 +295,16 @@ export function getCredentialDefinitions(): readonly CredentialDefinition[] {
 
 export function getProviderDefinitions(): readonly ProviderDefinition[] {
   return PROVIDER_DEFINITIONS;
+}
+
+/** Only a registered prefix selects an adapter. Bare model IDs may contain an @ of their own. */
+export function findProviderByModel(model: string): ProviderDefinition | undefined {
+  return PROVIDER_DEFINITIONS.find((provider) => model?.startsWith(`${provider.id}@`));
+}
+
+/** Unprefixed models use the OpenAI adapter, including for title requests. */
+export function getModelProviderId(model: string): AiServiceType {
+  return findProviderByModel(model)?.id ?? AI_SERVICE_OPENAI;
 }
 
 export function findProviderDefinition(providerId: string): ProviderDefinition | undefined {

@@ -1,9 +1,6 @@
-import { Editor, EditorPosition } from "obsidian";
-import {
-  calculateCursorAfterInsert,
-  DEFAULT_FLUSH_INTERVAL_MS,
-  flushBufferedText,
-} from "src/Utilities/StreamingHelpers";
+import type { EditorPosition } from "obsidian";
+import type { ChatTarget } from "./ChatTarget";
+import { DEFAULT_FLUSH_INTERVAL_MS, flushBufferedText } from "src/Utilities/StreamingHelpers";
 
 /**
  * StreamingHandler manages text streaming with buffering and cursor positioning
@@ -13,7 +10,6 @@ import {
 export class StreamingHandler {
   private static readonly MAX_BUFFER_SIZE = 10000;
 
-  private editor: Editor;
   private currentCursor: EditorPosition;
   private flushTimer: number | null = null;
   private bufferedText = "";
@@ -21,12 +17,11 @@ export class StreamingHandler {
   private setAtCursor: boolean;
 
   constructor(
-    editor: Editor,
+    private readonly target: Pick<ChatTarget, "write">,
     initialCursor: EditorPosition,
     setAtCursor: boolean = false,
     flushInterval: number = DEFAULT_FLUSH_INTERVAL_MS
   ) {
-    this.editor = editor;
     this.currentCursor = initialCursor;
     this.setAtCursor = setAtCursor;
     this.flushInterval = flushInterval;
@@ -70,7 +65,7 @@ export class StreamingHandler {
     const toFlush = this.bufferedText.substring(0, lastNewline + 1);
     this.bufferedText = this.bufferedText.substring(lastNewline + 1);
 
-    this.currentCursor = flushBufferedText(this.editor, toFlush, this.currentCursor, this.setAtCursor);
+    this.write(toFlush);
   }
 
   /**
@@ -91,8 +86,15 @@ export class StreamingHandler {
   private forceFlush(): void {
     if (this.bufferedText.length === 0) return;
 
-    this.currentCursor = flushBufferedText(this.editor, this.bufferedText, this.currentCursor, this.setAtCursor);
+    const text = this.bufferedText;
     this.bufferedText = "";
+    this.write(text);
+  }
+
+  private write(text: string): void {
+    this.target.write(text, (editor, chunk) => {
+      this.currentCursor = flushBufferedText(editor, chunk, this.currentCursor, this.setAtCursor);
+    });
   }
 
   /**
@@ -100,21 +102,6 @@ export class StreamingHandler {
    */
   public getCursor(): EditorPosition {
     return this.currentCursor;
-  }
-
-  /**
-   * Set the cursor position
-   */
-  public setCursor(cursor: EditorPosition): void {
-    this.currentCursor = cursor;
-  }
-
-  /**
-   * Update cursor position after inserting text at a specific position
-   * Delegates to utility function
-   */
-  public updateCursorAfterInsert(text: string, insertPosition: EditorPosition): void {
-    this.currentCursor = calculateCursorAfterInsert(this.editor, text, insertPosition);
   }
 
   /**

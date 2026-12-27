@@ -31,7 +31,7 @@ export class AtlasCloudAdapter extends BaseProviderAdapter {
       );
       return this.getObjectArray(response, "data")
         .map((model) => model.id)
-        .filter((id): id is string => typeof id === "string" && id.length > 0)
+        .filter((id): id is string => typeof id === "string" && id.trim().length > 0)
         .sort((a, b) => a.localeCompare(b))
         .map((id) => this.prefixModelId(id));
     } catch (error) {

@@ -1,4 +1,5 @@
-import { App, MarkdownView, TFile } from "obsidian";
+import { App, TFile } from "obsidian";
+import { ChatTargetError } from "./ChatTarget";
 import { createFolderModal } from "src/Utilities/ModalHelpers";
 import { Logger } from "src/Utilities/Logger";
 import { NotificationService } from "./NotificationService";
@@ -15,12 +16,8 @@ export class FileService {
   /**
    * Write an inferred title to a file by renaming it
    */
-  async writeInferredTitle(view: MarkdownView, title: string): Promise<void> {
-    const file = view.file;
-    if (!file) {
-      throw new Error("No file is currently open");
-    }
-
+  async writeInferredTitle(file: TFile, title: string): Promise<void> {
+    const originalPath = file.path;
     // Sanitize the title to remove invalid characters
     const sanitizedTitle = this.sanitizeFileName(title);
 
@@ -29,6 +26,11 @@ export class FileService {
 
     for (let i = 1; await this.app.vault.adapter.exists(newFileName); i++) {
       newFileName = `${currentFolder}/${sanitizedTitle} (${i}).md`;
+    }
+
+    // The name collision checks yield. Do not rename a replacement or undo a user's move.
+    if (file.path !== originalPath || this.app.vault.getFileByPath(file.path) !== file) {
+      throw new ChatTargetError("The original note was moved or deleted. Its title was not changed.");
     }
 
     try {

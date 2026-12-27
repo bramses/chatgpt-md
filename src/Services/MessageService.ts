@@ -18,16 +18,8 @@ import {
   splitMessages,
 } from "../Utilities/MessageHelpers";
 
-/**
- * Service responsible for all message-related operations
- * Now uses utility functions for common operations
- */
-interface AiResponse {
-  fullString: string;
-  mode: string;
-  wasAborted?: boolean;
-  model?: string;
-}
+import type { ChatTarget } from "./ChatTarget";
+import type { AiResponse } from "src/Types/AiTypes";
 
 export class MessageService {
   constructor(
@@ -94,62 +86,21 @@ export class MessageService {
     return { messages, messagesWithRole };
   }
 
-  /**
-   * Process an AI response and update the editor
-   */
-  processResponse(editor: Editor, response: AiResponse, settings: ChatGPT_MDSettings): void {
-    if (response.mode === "streaming") {
-      // Only add user section if streaming was not aborted
-      if (!response.wasAborted) {
-        this.processStreamingResponse(editor, settings);
-      }
-    } else {
-      this.processStandardResponse(editor, response, settings);
-    }
-  }
+  /** Complete the reply on the same destination as any streamed chunks. */
+  async processResponse(target: ChatTarget, response: AiResponse, settings: ChatGPT_MDSettings): Promise<void> {
+    if (response.wasAborted) return;
+    const prefix = getHeadingPrefix(settings.headingLevel);
+    const userHeader = getHeaderRole(prefix, ROLE_USER);
+    const content =
+      response.mode === "streaming"
+        ? userHeader
+        : getHeaderRole(prefix, ROLE_ASSISTANT, response.model) + (response.fullString || "[No response]") + userHeader;
 
-  /**
-   * Process a streaming response by adding user delimiter
-   */
-  private processStreamingResponse(editor: Editor, settings: ChatGPT_MDSettings): void {
-    const headingPrefix = getHeadingPrefix(settings.headingLevel);
-    const userHeader = getHeaderRole(headingPrefix, ROLE_USER);
-
-    // Get cursor position set by ApiResponseParser after streaming completes
-    const cursorBeforeHeader = editor.getCursor();
-
-    // Insert user header at current position
-    editor.replaceRange(userHeader, cursorBeforeHeader);
-
-    // Calculate cursor position after the inserted header
-    const newCursor = editor.offsetToPos(editor.posToOffset(cursorBeforeHeader) + userHeader.length);
-
-    // Set cursor to end of inserted content
-    editor.setCursor(newCursor);
-  }
-
-  /**
-   * Process a standard (non-streaming) response
-   */
-  private processStandardResponse(editor: Editor, response: AiResponse, settings: ChatGPT_MDSettings): void {
-    const responseStr = response.fullString || "[No response]";
-    const model = response.model;
-
-    const headingPrefix = getHeadingPrefix(settings.headingLevel);
-    const assistantHeader = getHeaderRole(headingPrefix, ROLE_ASSISTANT, model);
-    const userHeader = getHeaderRole(headingPrefix, ROLE_USER);
-
-    // Get cursor position before insertion
-    const cursorBeforeInsertion = editor.getCursor();
-    const fullContent = `${assistantHeader}${responseStr}${userHeader}`;
-
-    // Insert full response content
-    editor.replaceRange(fullContent, cursorBeforeInsertion);
-
-    // Calculate final cursor position using offset API
-    const newCursor = editor.offsetToPos(editor.posToOffset(cursorBeforeInsertion) + fullContent.length);
-
-    // Set cursor to end of inserted content
-    editor.setCursor(newCursor);
+    target.write(content, (editor, text) => {
+      const cursor = editor.getCursor();
+      editor.replaceRange(text, cursor);
+      editor.setCursor(editor.offsetToPos(editor.posToOffset(cursor) + text.length));
+    });
+    await target.finishWrites();
   }
 }

@@ -1,4 +1,6 @@
-import { Editor, MarkdownView } from "obsidian";
+import { Editor, MarkdownView, TFile } from "obsidian";
+import type { ChatTarget } from "./ChatTarget";
+import type { AiResponse } from "src/Types/AiTypes";
 import { ChatGPT_MDSettings, MergedFrontmatterConfig } from "src/Models/Config";
 import { FileService } from "./FileService";
 import { MessageService } from "./MessageService";
@@ -23,8 +25,8 @@ export class EditorService {
 
   // FileService delegations
 
-  async writeInferredTitle(view: MarkdownView, title: string): Promise<void> {
-    return this.fileService.writeInferredTitle(view, title);
+  async writeInferredTitle(file: TFile, title: string): Promise<void> {
+    return this.fileService.writeInferredTitle(file, title);
   }
 
   async ensureFolderExists(folderPath: string, folderType: string): Promise<boolean> {
@@ -88,8 +90,8 @@ export class EditorService {
 
   // ResponseProcessingService delegations
 
-  processResponse(editor: Editor, response: { fullString: string; mode: string }, settings: ChatGPT_MDSettings): void {
-    this.messageService.processResponse(editor, response, settings);
+  processResponse(target: ChatTarget, response: AiResponse, settings: ChatGPT_MDSettings): Promise<void> {
+    return this.messageService.processResponse(target, response, settings);
   }
 
   /**

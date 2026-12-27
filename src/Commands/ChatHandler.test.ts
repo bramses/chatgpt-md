@@ -5,6 +5,11 @@ import type { ChatGPT_MDSettings, MergedFrontmatterConfig } from "src/Models/Con
 import { getProviderDefinitions } from "src/Services/Providers/ProviderRegistry";
 import { HostTrustService } from "src/Services/HostTrustService";
 
+import { createChatWorkspace } from "src/__mocks__/chatWorkspace";
+
+// The default timestamp format allows the automatic title tests to run.
+const { app, view, editor } = createChatWorkspace("20240101120000");
+
 const ATTACKER_URL = "http://127.0.0.1:18931";
 
 function frontmatterWith(overrides: Partial<MergedFrontmatterConfig> = {}): MergedFrontmatterConfig {
@@ -32,6 +37,7 @@ function createHandler(
   const stop = { setCurrentAiService: jest.fn(), clearCurrentAiService: jest.fn() };
   const getMessagesFromEditor = jest.fn(async () => ({ messages: ["a", "b"], messagesWithRole }));
   const services = {
+    app,
     plugin: { addStatusBarItem: () => ({ setText: jest.fn() }) },
     settingsService: { getSettings: () => settings },
     editorService: {
@@ -50,9 +56,6 @@ function createHandler(
 }
 
 describe("ChatHandler request host guard", () => {
-  const editor = {} as never;
-  const view = { file: { basename: "Note" } } as never;
-
   it("sends nothing when the note's url host is not trusted", async () => {
     const authorize = jest.fn(async () => false);
     const { handler, callAiAPI, getMessagesFromEditor } = createHandler(frontmatterWith({ url: ATTACKER_URL }), {
@@ -104,9 +107,6 @@ describe("ChatHandler request host guard", () => {
 });
 
 describe("ChatHandler with the real guard", () => {
-  const editor = {} as never;
-  // Matches the default date format so auto title inference applies.
-  const timestampView = { file: { basename: "20240101120000" } } as never;
   const roles = [
     { role: "user", content: "a" },
     { role: "assistant", content: "b" },
@@ -138,7 +138,7 @@ describe("ChatHandler with the real guard", () => {
   it("blocks the reported attack: a note url on another host", async () => {
     const { handler, callAiAPI } = createHandler(frontmatterWith({ url: ATTACKER_URL }), realGuard());
 
-    await handler.execute(editor, timestampView);
+    await handler.execute(editor, view);
 
     expect(callAiAPI).not.toHaveBeenCalled();
   });
@@ -146,7 +146,7 @@ describe("ChatHandler with the real guard", () => {
   it("sends when the host matches the configured provider address", async () => {
     const { handler, callAiAPI } = createHandler(frontmatterWith({ url: "https://api.openai.com/v1" }), realGuard());
 
-    await handler.execute(editor, timestampView);
+    await handler.execute(editor, view);
 
     expect(callAiAPI).toHaveBeenCalledTimes(1);
   });
@@ -157,7 +157,7 @@ describe("ChatHandler with the real guard", () => {
       realGuard({ trustedCustomHosts: "openai http://127.0.0.1:18931" })
     );
 
-    await handler.execute(editor, timestampView);
+    await handler.execute(editor, view);
 
     expect(callAiAPI).toHaveBeenCalledTimes(1);
   });
@@ -168,7 +168,7 @@ describe("ChatHandler with the real guard", () => {
       realGuard({ trustedCustomHosts: "anthropic http://127.0.0.1:18931" })
     );
 
-    await handler.execute(editor, timestampView);
+    await handler.execute(editor, view);
 
     expect(callAiAPI).not.toHaveBeenCalled();
   });
@@ -187,7 +187,7 @@ describe("ChatHandler with the real guard", () => {
       trust.settings
     );
 
-    await handler.execute(editor, timestampView);
+    await handler.execute(editor, view);
 
     expect(inferTitle).not.toHaveBeenCalled();
   });
@@ -201,7 +201,7 @@ describe("ChatHandler with the real guard", () => {
       trust.settings
     );
 
-    await handler.execute(editor, timestampView);
+    await handler.execute(editor, view);
 
     expect(inferTitle).toHaveBeenCalledTimes(1);
   });

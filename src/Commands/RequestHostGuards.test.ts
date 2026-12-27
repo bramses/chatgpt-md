@@ -1,4 +1,5 @@
 import { jest } from "@jest/globals";
+import { createChatWorkspace } from "src/__mocks__/chatWorkspace";
 import { DEFAULT_SETTINGS } from "src/Models/Config";
 import { getProviderDefinitions } from "src/Services/Providers/ProviderRegistry";
 
@@ -58,7 +59,7 @@ function createServices(
     getApiKey: (_settings: unknown, providerId: string) => (providerId === "openai" ? settings.apiKey : "none"),
   };
   const services: Record<string, unknown> = {
-    app: {},
+    app,
     plugin: { addStatusBarItem: () => ({ setText: jest.fn(), remove: jest.fn() }) },
     settingsService,
     editorService: {
@@ -79,8 +80,7 @@ function createServices(
   return { services, settings, inferTitle, stop, fetchModelsCalls };
 }
 
-const view = { file: { basename: "Note" } } as never;
-const editor = {} as never;
+const { app, view, editor } = createChatWorkspace();
 const noStop = { setCurrentAiService: jest.fn(), clearCurrentAiService: jest.fn() };
 
 beforeEach(() => {

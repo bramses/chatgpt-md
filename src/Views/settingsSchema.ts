@@ -212,7 +212,7 @@ const SETTINGS_SCHEMA: SettingDefinition[] = [
   {
     id: "atlascloudDefaultModel",
     name: "Default Model",
-    description: "Default model for Atlas Cloud chats",
+    description: "Default model for Atlas Cloud chats. Include the atlascloud@ prefix.",
     type: "text",
     placeholder: DEFAULT_ATLASCLOUD_CONFIG.model,
     group: "Atlas Cloud",

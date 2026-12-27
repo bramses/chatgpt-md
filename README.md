@@ -25,7 +25,7 @@ Chat with AI directly in your notes. Reference your other notes with `[[wiki lin
 > **Requirements:** Obsidian **1.11.4 or newer** (needed for secure key storage) and an API key from any supported provider — or a free, private local setup via Ollama/LM Studio.
 
 1. **Install** — Settings → Community Plugins → Browse → Search "ChatGPT MD"
-2. **Add API key** — Settings → ChatGPT MD → Paste your key (OpenAI, Atlas Cloud, Anthropic, or OpenRouter)
+2. **Add API key** — Settings → ChatGPT MD → Paste your key (OpenAI, Anthropic, or OpenRouter)
 3. **Chat** — Press `Cmd+P` → Type "ChatGPT MD: Chat"
 
 **That's it.** You're now chatting with AI in your notes.
@@ -148,7 +148,7 @@ You: Select what to share ✓
 
 OpenAI search-preview models such as `openai@gpt-4o-mini-search-preview` are supported through OpenAI's chat-completions endpoint.
 
-For Atlas Cloud, create an API key in the [Atlas Cloud console](https://www.atlascloud.ai/?utm_source=github&utm_medium=link&utm_campaign=chatgpt-md), add it under Settings → ChatGPT MD → API Keys, and select any text model returned by the provider's model list. Atlas Cloud remains optional; existing provider defaults are unchanged.
+For Atlas Cloud, add a key from the [Atlas Cloud console](https://www.atlascloud.ai/) under Settings → ChatGPT MD → API Keys. Choose a model with **Select Model** or use `atlascloud@model-id` in the note. Adding the key or setting a URL alone does not select Atlas Cloud.
 
 ---
 
@@ -163,6 +163,8 @@ For Atlas Cloud, create an API key in the [Atlas Cloud console](https://www.atla
 | **Infer Title** | Auto-generate title from conversation |
 | **Clear Chat** | Start fresh, keep settings |
 | **Stop Streaming** | Cancel a long response |
+
+If you change notes in the same tab before Chat or Infer Title sends a request, the command stops. Once Chat has sent the request, the reply stays with the original note. If you close that tab or open another note in it, the rest of the reply goes to the end of the original note, even with **Generate at cursor** enabled. You can work in a separate pane to keep the original insertion point.
 
 ---
 
@@ -235,6 +237,7 @@ A: A reusable AI persona. Like having different experts on call—writing coach 
 - Older or partially capable Obsidian versions keep the legacy plaintext controls and behavior. After migrating and then downgrading, re-enter keys because secure references are never sent as credentials.
 
 **Always:**
+- Chat and title requests use credentials from plugin settings. A note or agent cannot override a key or secret reference. Automatic titles are skipped if their provider does not have approval for the destination.
 - Chat messages and automatically expanded `[[linked notes]]` are sent to the selected provider
 - AI tools require approval before execution, and vault/web search results must be selected before sharing
 - Custom web-search endpoints receive your query and any configured bearer credential

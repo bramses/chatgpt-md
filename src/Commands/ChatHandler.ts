@@ -14,11 +14,17 @@ import {
   PLUGIN_PREFIX,
 } from "src/Constants";
 // DEFAULT_*_CONFIG imports removed - using getDefaultModelForService instead
-import { getAiApiUrls } from "./CommandUtilities";
+import { getAiApiUrls, validateModelProvider, withChatTarget } from "./CommandUtilities";
+import { ChatTarget, ChatTargetError } from "src/Services/ChatTarget";
 import { AbortableAiService } from "./StopStreamingHandler";
 import { CommandMetadata, EditorViewCommandHandler } from "./CommandHandler";
 import { toErrorMessage } from "src/Utilities/AiErrorFormatter";
-import { describeRequestUrl, getProviderLabel, getRequestProviderIds } from "src/Utilities/HostTrust";
+import {
+  describeRequestUrl,
+  getProviderLabel,
+  getRequestProviderIds,
+  getTitleProviderIds,
+} from "src/Utilities/HostTrust";
 
 /**
  * Handler for the main chat command
@@ -49,9 +55,15 @@ export class ChatHandler implements EditorViewCommandHandler {
    * Execute the chat command
    */
   async execute(editor: Editor, view: MarkdownView): Promise<void> {
+    return withChatTarget(this.services.app, editor, view, (target) => this.chat(target, view));
+  }
+
+  private async chat(target: ChatTarget, view: MarkdownView): Promise<void> {
     const { editorService, settingsService, apiAuthService, toolService } = this.services;
     const settings = settingsService.getSettings();
     const frontmatter: MergedFrontmatterConfig = await editorService.getFrontmatter(view);
+    target.requireEditor();
+    if (!validateModelProvider(frontmatter)) return;
 
     const aiService = this.services.aiProviderService();
     this.stopStreamingHandler.setCurrentAiService(aiService);
@@ -64,10 +76,11 @@ export class ChatHandler implements EditorViewCommandHandler {
 
       // Get messages from editor
       const { messagesWithRole: messagesWithRoleAndMessage, messages } = await editorService.getMessagesFromEditor(
-        editor,
+        target.requireEditor(),
         settings
       );
 
+      const editor = target.requireEditor();
       this.prependSystemMessages(messagesWithRoleAndMessage, frontmatter, settings.pluginSystemMessage);
 
       // Move cursor to end of file if generateAtCursor is false
@@ -88,32 +101,39 @@ export class ChatHandler implements EditorViewCommandHandler {
         frontmatter,
         getHeadingPrefix(settings.headingLevel),
         requestUrl,
-        editor,
+        target,
         settings.generateAtCursor,
         apiKeyToUse,
         settings,
         toolServiceToUse
       );
 
-      editorService.processResponse(editor, response, settings);
-
-      await this.maybeInferTitle(view, frontmatter, settings, messagesWithRoleAndMessage, messages, aiService);
-    } catch (err) {
-      if (Platform.isMobile) {
-        const reason = toErrorMessage(err);
-        new Notice(`${PLUGIN_PREFIX} Calling ${frontmatter.model}. ${reason}`, NOTICE_DURATION_LONG_MS);
+      if (response.wasAborted) return;
+      await editorService.processResponse(target, response, settings);
+      if (!response.failed) {
+        await this.maybeInferTitle(target, frontmatter, settings, messagesWithRoleAndMessage, messages, aiService);
       }
-      this.services.errorService.handleApiError(err, "ChatHandler.execute", {
-        showNotification: true,
-        context: {
-          model: frontmatter.model,
-          url: requestUrl,
-        },
-      });
+    } catch (err) {
+      if (err instanceof ChatTargetError) throw err;
+      this.handleError(err, frontmatter.model, requestUrl);
     } finally {
       this.stopStreamingHandler.clearCurrentAiService(aiService);
       this.updateStatusBar("");
     }
+  }
+
+  private handleError(err: unknown, model: string, requestUrl: string): void {
+    if (Platform.isMobile) {
+      const reason = toErrorMessage(err);
+      new Notice(`${PLUGIN_PREFIX} Calling ${model}. ${reason}`, NOTICE_DURATION_LONG_MS);
+    }
+    this.services.errorService.handleApiError(err, "ChatHandler.execute", {
+      showNotification: true,
+      context: {
+        model,
+        url: requestUrl,
+      },
+    });
   }
 
   /**
@@ -133,14 +153,14 @@ export class ChatHandler implements EditorViewCommandHandler {
   }
 
   private async maybeInferTitle(
-    view: MarkdownView,
+    target: ChatTarget,
     frontmatter: MergedFrontmatterConfig,
     settings: ChatGPT_MDSettings,
     messagesWithRole: Message[],
     messages: string[],
     aiService: ReturnType<ServiceContainer["aiProviderService"]>
   ): Promise<void> {
-    if (!this.shouldInferTitle(view, settings, messagesWithRole)) return;
+    if (!this.shouldInferTitle(target, settings, messagesWithRole)) return;
 
     const settingsWithApiKey = this.buildTitleInferenceSettings(settings, frontmatter);
     if (!this.ensureTitleInferenceModel(settingsWithApiKey, frontmatter.aiService)) return;
@@ -149,18 +169,18 @@ export class ChatHandler implements EditorViewCommandHandler {
     // request may have just been approved for it).
     const titleUrl = settingsWithApiKey.url ?? "";
     // Title inference selects its key by model, so guard on the model's provider too.
-    const providerIds = getRequestProviderIds(frontmatter.aiService, settingsWithApiKey.model ?? "", titleUrl);
+    const providerIds = getTitleProviderIds(frontmatter.aiService, settingsWithApiKey.model ?? "", titleUrl);
     if (!(await this.services.hostTrustService.authorizeRequestUrl(providerIds, titleUrl, { prompt: false }))) {
       return;
     }
 
-    await aiService.inferTitle(view, settingsWithApiKey, messages, this.services.editorService);
+    await aiService.inferTitle(target, settingsWithApiKey, messages, this.services.editorService);
   }
 
-  private shouldInferTitle(view: MarkdownView, settings: ChatGPT_MDSettings, messagesWithRole: Message[]): boolean {
+  private shouldInferTitle(target: ChatTarget, settings: ChatGPT_MDSettings, messagesWithRole: Message[]): boolean {
     return (
       settings.autoInferTitle &&
-      isTitleTimestampFormat(view?.file?.basename, settings.dateFormat) &&
+      isTitleTimestampFormat(target.file.basename, settings.dateFormat) &&
       messagesWithRole.length > MIN_AUTO_INFER_MESSAGES
     );
   }

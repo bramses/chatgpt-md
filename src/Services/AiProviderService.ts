@@ -1,4 +1,4 @@
-import { Editor, MarkdownView } from "obsidian";
+import { ChatTarget, ChatTargetError } from "./ChatTarget";
 import { Message } from "src/Models/Message";
 import { ChatGPT_MDSettings } from "src/Models/Config";
 import { ApiService } from "./ApiService";
@@ -11,7 +11,7 @@ import { formatStreamError } from "src/Utilities/AiErrorFormatter";
 import { insertAssistantHeader } from "src/Utilities/ResponseHelpers";
 import { prepareAiSdkPrompt } from "src/Utilities/PromptHelpers";
 import { getGenerationOptions } from "src/Utilities/AiRequestOptions";
-import { IAiApiService, StreamingResponse, TitleWriter, ToolRequestService } from "src/Types/AiTypes";
+import { AiResponse, IAiApiService, StreamingResponse, TitleWriter, ToolRequestService } from "src/Types/AiTypes";
 import { Logger } from "src/Utilities/Logger";
 import { generateText, LanguageModel, streamText } from "ai";
 
@@ -111,18 +111,18 @@ export class AiProviderService implements IAiApiService {
     options: Partial<AiProviderConfig> = {},
     headingPrefix: string,
     url: string,
-    editor?: Editor,
+    target?: ChatTarget,
     setAtCursor?: boolean,
     apiKey?: string,
     settings?: ChatGPT_MDSettings,
     toolService?: ToolRequestService
-  ): Promise<{ fullString: string; mode: string; wasAborted?: boolean }> {
+  ): Promise<AiResponse> {
     Logger.debug(`[ChatGPT MD] callAiAPI called`, {
       model: options.model,
       url,
       messageCount: messages.length,
       stream: options.stream,
-      hasEditor: !!editor,
+      hasEditor: !!target,
     });
 
     const config = { ...this.getDefaultConfig(), ...options };
@@ -140,8 +140,8 @@ export class AiProviderService implements IAiApiService {
       config.url = url;
     }
 
-    return config.stream && editor
-      ? this.callStreamingAPI(apiKey, messages, config, editor, headingPrefix, setAtCursor, settings, toolService)
+    return config.stream && target
+      ? this.callStreamingAPI(apiKey, messages, config, target, headingPrefix, setAtCursor, settings, toolService)
       : this.callNonStreamingAPI(apiKey, messages, config, settings, toolService);
   }
 
@@ -149,15 +149,13 @@ export class AiProviderService implements IAiApiService {
    * Infer a title from messages
    */
   async inferTitle(
-    view: MarkdownView,
+    target: ChatTarget,
     settings: ChatGPT_MDSettings,
     messages: string[],
     editorService: TitleWriter
   ): Promise<string> {
     try {
-      if (!view.file) {
-        throw new Error("No active file found");
-      }
+      target.checkTitleDestination();
 
       // Select the provider adapter from the configured model BEFORE resolving
       // the API key. Title inference does not go through callAiAPI (which is
@@ -174,7 +172,7 @@ export class AiProviderService implements IAiApiService {
 
       if (typeof titleResponse === "string") {
         if (this.isTruncationError(titleResponse)) {
-          this.handleTitleTruncationError(view, titleResponse);
+          await this.handleTitleTruncationError(target, titleResponse);
           this.showNoTitleInferredNotification();
           return "";
         }
@@ -184,7 +182,7 @@ export class AiProviderService implements IAiApiService {
         const responseText = responseObj.fullString || "";
 
         if (this.isTruncationError(responseText)) {
-          this.handleTitleTruncationError(view, responseText);
+          await this.handleTitleTruncationError(target, responseText);
           this.showNoTitleInferredNotification();
           return "";
         }
@@ -193,13 +191,15 @@ export class AiProviderService implements IAiApiService {
       }
 
       if (titleStr && titleStr.trim().length > 0) {
-        await editorService.writeInferredTitle(view, titleStr.trim());
+        target.checkTitleDestination();
+        await editorService.writeInferredTitle(target.file, titleStr.trim());
         return titleStr.trim();
       } else {
         this.showNoTitleInferredNotification();
         return "";
       }
     } catch (error) {
+      if (error instanceof ChatTargetError) throw error;
       Logger.error("[ChatGPT MD] Error in inferTitle", { error });
       this.showNoTitleInferredNotification();
       return "";
@@ -223,16 +223,15 @@ export class AiProviderService implements IAiApiService {
   /**
    * Handle truncation error in title inference
    */
-  private handleTitleTruncationError(view: MarkdownView, errorMessage: string): void {
-    const editor = view.editor;
-    const lastLine = editor.lastLine();
-    const lastLineLength = editor.getLine(lastLine).length;
-    const endCursor = { line: lastLine, ch: lastLineLength };
-    editor.setCursor(endCursor);
-
-    const headingPrefix = "#".repeat(2) + " ";
-    const errorHeader = `\n---\n${headingPrefix}${TITLE_INFERENCE_ERROR_HEADER}\n`;
-    editor.replaceRange(errorHeader + errorMessage + "\n", endCursor);
+  private async handleTitleTruncationError(target: ChatTarget, errorMessage: string): Promise<void> {
+    const text = `\n---\n## ${TITLE_INFERENCE_ERROR_HEADER}\n${errorMessage}\n`;
+    target.write(text, (editor, content) => {
+      const line = editor.lastLine();
+      const endCursor = { line, ch: editor.getLine(line).length };
+      editor.setCursor(endCursor);
+      editor.replaceRange(content, endCursor);
+    });
+    await target.finishWrites();
   }
 
   /**
@@ -300,7 +299,7 @@ export class AiProviderService implements IAiApiService {
     apiKey: string | undefined,
     messages: Message[],
     config: AiProviderConfig,
-    editor: Editor,
+    target: ChatTarget,
     headingPrefix: string,
     setAtCursor?: boolean,
     settings?: ChatGPT_MDSettings,
@@ -321,7 +320,7 @@ export class AiProviderService implements IAiApiService {
       config.model,
       messages,
       config,
-      editor,
+      target,
       headingPrefix,
       setAtCursor,
       tools,
@@ -416,7 +415,7 @@ export class AiProviderService implements IAiApiService {
     modelName: string,
     messages: Message[],
     config: AiProviderConfig,
-    editor: Editor,
+    target: ChatTarget,
     headingPrefix: string,
     setAtCursor?: boolean,
     tools?: unknown,
@@ -427,33 +426,42 @@ export class AiProviderService implements IAiApiService {
 
     const { instructions, aiSdkMessages, handler, abortController } = this.setupStreamingContext(
       messages,
-      editor,
+      target,
       headingPrefix,
       modelName,
       setAtCursor
     );
 
+    let fullText = "";
+    let failed = false;
     try {
-      const fullText = await this.executeStreamingRequest({
+      fullText = await this.executeStreamingRequest({
         model,
         modelName,
         aiSdkMessages,
         instructions,
-        abortSignal: abortController.signal,
+        target,
         tools,
         settings,
         config,
         toolService,
         handler,
-        editor,
       });
-
-      if (!setAtCursor) editor.setCursor(handler.getCursor());
-
-      return { fullString: fullText, mode: "streaming", wasAborted: this.apiService.wasAborted() };
-    } catch (err: unknown) {
-      return this.handleStreamError(err, handler, editor);
+    } catch (error) {
+      if (!abortController.signal.aborted) {
+        failed = true;
+        fullText = formatStreamError(error);
+        handler.appendText(fullText);
+      }
+    } finally {
+      handler.stopBuffering();
     }
+
+    // Surface local write failures separately from provider errors or cancellation.
+    await target.finishWrites();
+    const wasAborted = abortController.signal.aborted;
+    if (!setAtCursor && !wasAborted) target.currentEditor()?.setCursor(handler.getCursor());
+    return { fullString: fullText, mode: "streaming", wasAborted, failed };
   }
 
   private async executeStreamingRequest(options: {
@@ -461,19 +469,19 @@ export class AiProviderService implements IAiApiService {
     modelName: string;
     aiSdkMessages: Array<{ role: "user" | "assistant"; content: string }>;
     instructions: string | undefined;
-    abortSignal: AbortSignal;
+    target: ChatTarget;
     tools?: unknown;
     settings?: ChatGPT_MDSettings;
     config: AiProviderConfig;
     toolService?: ToolRequestService;
     handler: StreamingHandler;
-    editor: Editor;
   }): Promise<string> {
+    const { signal } = options.target.abortController;
     const request = this.buildStreamRequest(
       options.model,
       options.aiSdkMessages,
       options.instructions,
-      options.abortSignal,
+      signal,
       options.tools,
       options.modelName,
       options.settings,
@@ -489,10 +497,11 @@ export class AiProviderService implements IAiApiService {
     options.handler.startBuffering();
     const result = streamText(request);
     const fullText = await consumeTextStream(result.textStream, options.handler, {
-      isAborted: () => this.apiService.wasAborted(),
+      isAborted: () => signal.aborted,
       trimLeadingWhitespace: true,
     });
     options.handler.stopBuffering();
+    if (signal.aborted) return fullText;
     const finishReason = await result.finishReason;
     this.checkForStreamError(finishReason);
 
@@ -511,17 +520,21 @@ export class AiProviderService implements IAiApiService {
       config: AiProviderConfig;
       toolService?: ToolRequestService;
       handler: StreamingHandler;
-      editor: Editor;
+      target: ChatTarget;
     }
   ): Promise<string> {
     const toolCalls = await finalResult.toolCalls;
     if (!toolCalls?.length || !options.toolService) return fullText;
 
+    await options.target.finishWrites();
+    const { signal } = options.target.abortController;
+    if (signal.aborted) return fullText;
+
     return this.handleStreamToolCalls(
       toolCalls,
       fullText,
       options.handler,
-      options.editor,
+      signal,
       options.model,
       options.aiSdkMessages,
       options.instructions,
@@ -536,32 +549,21 @@ export class AiProviderService implements IAiApiService {
    */
   private setupStreamingContext(
     messages: Message[],
-    editor: Editor,
+    target: ChatTarget,
     headingPrefix: string,
     modelName: string,
     setAtCursor?: boolean
   ) {
     const { instructions, messages: aiSdkMessages } = prepareAiSdkPrompt(messages);
-    const cursorPositions = insertAssistantHeader(editor, headingPrefix, modelName);
+    const cursorPositions = insertAssistantHeader(target.requireEditor(), headingPrefix, modelName);
 
-    const abortController = new AbortController();
+    const { abortController } = target;
     this.apiService.setAbortController(abortController);
 
     const initialCursor = setAtCursor ? cursorPositions.initialCursor : cursorPositions.newCursor;
-    const handler = new StreamingHandler(editor, initialCursor, setAtCursor);
+    const handler = new StreamingHandler(target, initialCursor, setAtCursor);
 
     return { instructions, aiSdkMessages, handler, abortController };
-  }
-
-  /**
-   * Handle streaming error
-   */
-  private handleStreamError(err: unknown, handler: StreamingHandler, editor: Editor): StreamingResponse {
-    handler.stopBuffering();
-    const errorMessage = formatStreamError(err);
-    const errorCursor = handler.getCursor();
-    editor.replaceRange(errorMessage, errorCursor);
-    return { fullString: errorMessage, mode: "streaming" };
   }
 
   /**
@@ -611,7 +613,7 @@ export class AiProviderService implements IAiApiService {
     toolCalls: unknown[],
     fullText: string,
     handler: StreamingHandler,
-    editor: Editor,
+    abortSignal: AbortSignal,
     model: LanguageModel,
     aiSdkMessages: Array<{ role: "user" | "assistant"; content: string }>,
     instructions: string | undefined,
@@ -619,25 +621,18 @@ export class AiProviderService implements IAiApiService {
     modelName: string,
     config: AiProviderConfig
   ): Promise<string> {
-    // Insert tool notice
-    const toolNotice = "_[Tool approval required...]_\n";
-    const indicatorCursor = handler.getCursor();
-    editor.replaceRange(toolNotice, indicatorCursor);
-    handler.updateCursorAfterInsert(toolNotice, indicatorCursor);
-
-    // Execute tools
+    // Keep temporary UI out of the note. A reused editor cannot safely undo
+    // an insertion after the user has spent time in the approval dialogs.
+    this.notificationService.showNotification("Tool approval required");
     const toolResults = await toolService.handleToolCalls(toolCalls, modelName);
+    if (abortSignal.aborted) return fullText;
     const { contextMessages } = await toolService.processToolResults(toolCalls, toolResults, modelName);
-
-    // Clean up notice
-    const toolCursor = handler.getCursor();
-    editor.replaceRange("", { line: toolCursor.line - 1, ch: 0 }, toolCursor);
-    handler.setCursor({ line: toolCursor.line - 1, ch: 0 });
+    if (abortSignal.aborted) return fullText;
 
     // Continue with tool results
     const updatedMessages = [...aiSdkMessages, { role: "assistant" as const, content: fullText }, ...contextMessages];
 
-    return this.streamContinuation(model, updatedMessages, instructions, handler, fullText, config);
+    return this.streamContinuation(model, updatedMessages, instructions, handler, fullText, config, abortSignal);
   }
 
   /**
@@ -649,10 +644,12 @@ export class AiProviderService implements IAiApiService {
     instructions: string | undefined,
     handler: StreamingHandler,
     initialText: string,
-    config: AiProviderConfig
+    config: AiProviderConfig,
+    abortSignal: AbortSignal
   ): Promise<string> {
     const continuationResult = streamText({
       model,
+      abortSignal,
       messages,
       ...(instructions ? { instructions } : {}),
       ...getGenerationOptions(config),
@@ -664,9 +661,10 @@ export class AiProviderService implements IAiApiService {
 
     try {
       const fullText = await consumeTextStream(continuationResult.textStream, handler, {
-        isAborted: () => this.apiService.wasAborted(),
+        isAborted: () => abortSignal.aborted,
         initialText,
       });
+      if (abortSignal.aborted) return fullText;
       const finishReason = await continuationResult.finishReason;
       this.checkForStreamError(finishReason);
       return fullText;

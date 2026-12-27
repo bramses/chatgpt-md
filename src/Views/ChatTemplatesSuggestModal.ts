@@ -21,7 +21,18 @@ export class ChatTemplatesSuggestModal extends SuggestModal<ChatTemplate> {
   getFilesInChatFolder(): TFile[] {
     const folder = this.app.vault.getAbstractFileByPath(this.settings.chatTemplateFolder);
     if (folder instanceof TFolder) {
-      return folder.children.filter((child): child is TFile => child instanceof TFile);
+      const files: TFile[] = [];
+      const collect = (current: TFolder) => {
+        for (const child of current.children) {
+          if (child instanceof TFile) {
+            files.push(child);
+          } else if (child instanceof TFolder) {
+            collect(child);
+          }
+        }
+      };
+      collect(folder);
+      return files;
     } else {
       new Notice(`Error getting folder: ${this.settings.chatTemplateFolder}`);
       throw new Error(`Error getting folder: ${this.settings.chatTemplateFolder}`);

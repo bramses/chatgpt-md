@@ -194,6 +194,13 @@ export class SettingsService {
       url: effectiveUrl,
     };
 
+    // A note or agent may choose a model, never a secret reference. Title inference
+    // receives this merged object and must use the same credentials as chat.
+    for (const { legacySetting, secretIdSetting } of getCredentialDefinitions()) {
+      finalConfig[legacySetting] = this.settings[legacySetting] ?? "";
+      finalConfig[secretIdSetting] = this.settings[secretIdSetting];
+    }
+
     // Cast to MergedFrontmatterConfig - at this point we have all necessary fields from defaults and merging
     return finalConfig as unknown as MergedFrontmatterConfig;
   }
