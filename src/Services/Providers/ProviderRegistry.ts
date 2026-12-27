@@ -1,6 +1,7 @@
 import { ChatGPT_MDSettings } from "src/Models/Config";
 import {
   AI_SERVICE_ATLASCLOUD,
+  AI_SERVICE_TRUSTEDROUTER,
   AI_SERVICE_ANTHROPIC,
   AI_SERVICE_GEMINI,
   AI_SERVICE_LMSTUDIO,
@@ -12,6 +13,7 @@ import {
 } from "src/Constants";
 import {
   DEFAULT_ATLASCLOUD_CONFIG,
+  DEFAULT_TRUSTEDROUTER_CONFIG,
   DEFAULT_ANTHROPIC_CONFIG,
   DEFAULT_GEMINI_CONFIG,
   DEFAULT_LMSTUDIO_CONFIG,
@@ -24,6 +26,7 @@ import { ProviderAdapter } from "src/Services/Adapters/ProviderAdapter";
 import { ProviderFactory } from "src/Types/ProviderTypes";
 import { OpenAIAdapter } from "src/Services/Adapters/OpenAIAdapter";
 import { AtlasCloudAdapter } from "src/Services/Adapters/AtlasCloudAdapter";
+import { TrustedRouterAdapter } from "src/Services/Adapters/TrustedRouterAdapter";
 import { AnthropicAdapter } from "src/Services/Adapters/AnthropicAdapter";
 import { GeminiAdapter } from "src/Services/Adapters/GeminiAdapter";
 import { LmStudioAdapter } from "src/Services/Adapters/LmStudioAdapter";
@@ -37,10 +40,17 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 
 export type ApiKeySettingKey =
-  "apiKey" | "atlascloudApiKey" | "openrouterApiKey" | "anthropicApiKey" | "geminiApiKey" | "zaiApiKey";
+  | "apiKey"
+  | "atlascloudApiKey"
+  | "trustedrouterApiKey"
+  | "openrouterApiKey"
+  | "anthropicApiKey"
+  | "geminiApiKey"
+  | "zaiApiKey";
 export type SecretIdSettingKey =
   | "apiKeySecretId"
   | "atlascloudApiKeySecretId"
+  | "trustedrouterApiKeySecretId"
   | "openrouterApiKeySecretId"
   | "anthropicApiKeySecretId"
   | "geminiApiKeySecretId"
@@ -48,7 +58,7 @@ export type SecretIdSettingKey =
   | "webSearchApiKeySecretId";
 
 export interface CredentialDefinition {
-  category: "openai" | "atlascloud" | "openrouter" | "anthropic" | "gemini" | "zai" | "web-search";
+  category: "openai" | "atlascloud" | "trustedrouter" | "openrouter" | "anthropic" | "gemini" | "zai" | "web-search";
   legacySetting: ApiKeySettingKey | "webSearchApiKey";
   secretIdSetting: SecretIdSettingKey;
   ownedSecretId: string;
@@ -58,6 +68,7 @@ export interface CredentialDefinition {
 export type UrlSettingKey =
   | "openaiUrl"
   | "atlascloudUrl"
+  | "trustedrouterUrl"
   | "openrouterUrl"
   | "ollamaUrl"
   | "lmstudioUrl"
@@ -152,6 +163,34 @@ export const PROVIDER_DEFINITIONS: readonly ProviderDefinition[] = [
       max_tokens: settings.atlascloudDefaultMaxTokens,
       presence_penalty: settings.atlascloudDefaultPresencePenalty,
       frequency_penalty: settings.atlascloudDefaultFrequencyPenalty,
+    }),
+  },
+  {
+    id: AI_SERVICE_TRUSTEDROUTER,
+    label: "TrustedRouter",
+    requiresModelPrefix: true,
+    requiresApiKey: true,
+    local: false,
+    apiKeySetting: "trustedrouterApiKey",
+    credential: {
+      category: "trustedrouter",
+      legacySetting: "trustedrouterApiKey",
+      secretIdSetting: "trustedrouterApiKeySecretId",
+      ownedSecretId: "chatgpt-md-trustedrouter-api-key",
+      label: "TrustedRouter",
+    },
+    urlSetting: "trustedrouterUrl",
+    defaultUrl: DEFAULT_TRUSTEDROUTER_CONFIG.url,
+    defaultConfig: DEFAULT_TRUSTEDROUTER_CONFIG,
+    createAdapter: () => new TrustedRouterAdapter(),
+    createProviderFactory: () => createOpenAICompatible,
+    getFrontmatterFields: (settings) => ({
+      model: settings.trustedrouterDefaultModel,
+      temperature: settings.trustedrouterDefaultTemperature,
+      top_p: settings.trustedrouterDefaultTopP,
+      max_tokens: settings.trustedrouterDefaultMaxTokens,
+      presence_penalty: settings.trustedrouterDefaultPresencePenalty,
+      frequency_penalty: settings.trustedrouterDefaultFrequencyPenalty,
     }),
   },
   {

@@ -3,6 +3,7 @@ import { DEFAULT_DATE_FORMAT, ROLE_IDENTIFIER, ROLE_USER } from "src/Constants";
 import { getProviderDefinitions } from "src/Services/Providers/ProviderRegistry";
 import {
   DEFAULT_ATLASCLOUD_CONFIG,
+  DEFAULT_TRUSTEDROUTER_CONFIG,
   DEFAULT_ANTHROPIC_CONFIG,
   DEFAULT_GEMINI_CONFIG,
   DEFAULT_LMSTUDIO_CONFIG,
@@ -61,6 +62,15 @@ const SETTINGS_SCHEMA: SettingDefinition[] = [
     type: "credential",
     secretIdSetting: "atlascloudApiKeySecretId",
     placeholder: "your Atlas Cloud API key",
+    group: "API Keys",
+  },
+  {
+    id: "trustedrouterApiKey",
+    name: "TrustedRouter API Key",
+    description: "API key for TrustedRouter's OpenAI-compatible LLM API",
+    type: "credential",
+    secretIdSetting: "trustedrouterApiKeySecretId",
+    placeholder: "your TrustedRouter API key",
     group: "API Keys",
   },
   {
@@ -239,6 +249,46 @@ const SETTINGS_SCHEMA: SettingDefinition[] = [
     ["atlascloudDefaultTopP", "Top P", "1"],
     ["atlascloudDefaultPresencePenalty", "Presence Penalty", "0"],
     ["atlascloudDefaultFrequencyPenalty", "Frequency Penalty", "0"],
+  ]),
+  // TrustedRouter Defaults
+  {
+    id: "trustedrouterUrl",
+    name: "API URL",
+    description: `URL for TrustedRouter's OpenAI-compatible LLM API\nDefault URL: ${DEFAULT_TRUSTEDROUTER_CONFIG.url}`,
+    type: "text",
+    placeholder: DEFAULT_TRUSTEDROUTER_CONFIG.url,
+    group: "TrustedRouter",
+  },
+  {
+    id: "trustedrouterDefaultModel",
+    name: "Default Model",
+    description: "Default model for TrustedRouter chats. Include the trustedrouter@ prefix.",
+    type: "text",
+    placeholder: DEFAULT_TRUSTEDROUTER_CONFIG.model,
+    group: "TrustedRouter",
+  },
+  {
+    id: "trustedrouterDefaultTemperature",
+    valueType: "number",
+    name: "Default Temperature",
+    description: "Default temperature for TrustedRouter chats (0.0 to 2.0)",
+    type: "text",
+    placeholder: "0.7",
+    group: "TrustedRouter",
+  },
+  {
+    id: "trustedrouterDefaultMaxTokens",
+    valueType: "number",
+    name: "Default Max Tokens",
+    description: "Default max tokens for TrustedRouter chats",
+    type: "text",
+    placeholder: "400",
+    group: "TrustedRouter",
+  },
+  ...numericProviderSettings("TrustedRouter", [
+    ["trustedrouterDefaultTopP", "Top P", "1"],
+    ["trustedrouterDefaultPresencePenalty", "Presence Penalty", "0"],
+    ["trustedrouterDefaultFrequencyPenalty", "Frequency Penalty", "0"],
   ]),
 
   // Anthropic Defaults

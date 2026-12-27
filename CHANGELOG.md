@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Adds Atlas Cloud as an optional OpenAI-compatible provider with secure credential storage, model discovery, configurable defaults, and explicit `atlascloud@model-id` routing.
+- Adds TrustedRouter as an optional OpenAI-compatible provider, selected with `trustedrouter@model-id` or the model picker.
 - Title inference uses credentials from plugin settings and checks the destination for the provider that will send the request.
 
 ## v3.3.2 - Request Host Guard and Dependency Upgrades

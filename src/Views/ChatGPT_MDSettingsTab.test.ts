@@ -30,7 +30,7 @@ describe("parseSettingValue", () => {
     expect(() => parseSettingValue(numericSetting("openaiDefaultMaxTokens"), "abc")).toThrow("valid number");
   });
 
-  it.each(["atlascloud"] as const)("validates %s sampling parameters", (provider) => {
+  it.each(["atlascloud", "trustedrouter"] as const)("validates %s sampling parameters", (provider) => {
     expect(() => parseSettingValue(numericSetting(`${provider}DefaultTemperature`), "3")).toThrow();
     expect(() => parseSettingValue(numericSetting(`${provider}DefaultTopP`), "1.1")).toThrow();
     expect(() => parseSettingValue(numericSetting(`${provider}DefaultPresencePenalty`), "-3")).toThrow();

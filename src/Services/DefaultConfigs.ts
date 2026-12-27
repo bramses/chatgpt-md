@@ -1,5 +1,6 @@
 import {
   AI_SERVICE_ATLASCLOUD,
+  AI_SERVICE_TRUSTEDROUTER,
   AI_SERVICE_ANTHROPIC,
   AI_SERVICE_GEMINI,
   AI_SERVICE_LMSTUDIO,
@@ -22,6 +23,21 @@ export const DEFAULT_ATLASCLOUD_CONFIG = {
   title: "Untitled",
   top_p: 1,
   url: "https://api.atlascloud.ai",
+};
+
+export const DEFAULT_TRUSTEDROUTER_CONFIG = {
+  aiService: AI_SERVICE_TRUSTEDROUTER,
+  frequency_penalty: 0,
+  max_tokens: 400,
+  model: "trustedrouter@deepseek/deepseek-v4-flash",
+  presence_penalty: 0,
+  stream: true,
+  system_commands: null,
+  tags: [],
+  temperature: 0.7,
+  title: "Untitled",
+  top_p: 1,
+  url: "https://api.trustedrouter.com",
 };
 
 /**

@@ -134,6 +134,7 @@ You: Select what to share ✓
 | **Anthropic** | Claude, great for long docs | Pay per use |
 | **Gemini** | Google's models | Pay per use |
 | **OpenRouter** | Access to ALL models | Pay per use |
+| **TrustedRouter** | Models from many vendors through an attested gateway | Pay per use |
 | **Z.AI** | GLM models | Pay per use |
 | **Ollama** | Local, private | **Free** |
 | **LM Studio** | Local, private | **Free** |
@@ -144,11 +145,14 @@ You: Select what to share ✓
 - Anthropic: `anthropic@claude-sonnet-4-20250514`
 - Gemini: `gemini@gemini-2.5-flash-lite`
 - OpenRouter: `openrouter@openai/gpt-4.1-mini`
+- TrustedRouter: `trustedrouter@deepseek/deepseek-v4-flash`
 - Local: `ollama@llama3.2` or `lmstudio@model-name`
 
 OpenAI search-preview models such as `openai@gpt-4o-mini-search-preview` are supported through OpenAI's chat-completions endpoint.
 
 For Atlas Cloud, add a key from the [Atlas Cloud console](https://www.atlascloud.ai/) under Settings → ChatGPT MD → API Keys. Choose a model with **Select Model** or use `atlascloud@model-id` in the note. Adding the key or setting a URL alone does not select Atlas Cloud.
+
+TrustedRouter works the same way: add a key from the [TrustedRouter console](https://trustedrouter.com/console/api-keys), then choose a model with **Select Model** or use `trustedrouter@model-id` in the note.
 
 ---
 
