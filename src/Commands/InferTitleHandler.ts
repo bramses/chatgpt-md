@@ -1,8 +1,11 @@
 import { Editor, MarkdownView, Notice } from "obsidian";
 import { ServiceContainer } from "src/core/ServiceContainer";
-import { AI_SERVICE_OPENROUTER, INFER_TITLE_COMMAND_ID } from "src/Constants";
-import { getAiApiUrls } from "./CommandUtilities";
+import { AI_SERVICE_OPENROUTER, INFER_TITLE_COMMAND_ID, NOTICE_DURATION_LONG_MS, PLUGIN_PREFIX } from "src/Constants";
+import { describeRequestUrl, getProviderLabel, getRequestProviderIds } from "src/Utilities/HostTrust";
+import { getAiApiUrls, withChatTarget } from "./CommandUtilities";
+import type { ChatTarget } from "src/Services/ChatTarget";
 import { CommandMetadata, EditorViewCommandHandler, StatusBarManager } from "./CommandHandler";
+import { AbortableAiService } from "./StopStreamingHandler";
 
 /**
  * Handler for inferring titles from conversations
@@ -12,21 +15,26 @@ export class InferTitleHandler implements EditorViewCommandHandler {
 
   constructor(
     private services: ServiceContainer,
-    private stopStreamingHandler: { setCurrentAiService: (aiService: any) => void }
+    private stopStreamingHandler: {
+      setCurrentAiService: (aiService: AbortableAiService) => void;
+      clearCurrentAiService: (aiService: AbortableAiService) => void;
+    }
   ) {
     this.statusBarManager = new StatusBarManager(services.plugin);
   }
 
   async execute(editor: Editor, view: MarkdownView): Promise<void> {
+    return withChatTarget(this.services.app, editor, view, (target) => this.inferTitle(target, view));
+  }
+
+  private async inferTitle(target: ChatTarget, view: MarkdownView): Promise<void> {
     const { editorService, settingsService, apiAuthService } = this.services;
     const settings = settingsService.getSettings();
 
     // Get frontmatter
-    const frontmatter = await editorService.getFrontmatter(view, settings, this.services.app);
+    const frontmatter = await editorService.getFrontmatter(view);
+    target.requireEditor();
     const aiService = this.services.aiProviderService();
-
-    // Store the AI service for stop streaming
-    this.stopStreamingHandler.setCurrentAiService(aiService);
 
     // Ensure model is set
     if (!frontmatter.model) {
@@ -35,18 +43,35 @@ export class InferTitleHandler implements EditorViewCommandHandler {
     }
 
     this.statusBarManager.setText(`Calling ${frontmatter.model}`);
-    const { messages } = await editorService.getMessagesFromEditor(editor, settings);
+    this.stopStreamingHandler.setCurrentAiService(aiService);
 
-    // Use the utility function to get the correct API key
-    const settingsWithApiKey = {
-      ...settings,
-      ...frontmatter,
-      openrouterApiKey: apiAuthService.getApiKey(settings, AI_SERVICE_OPENROUTER),
-      url: getAiApiUrls(frontmatter)[frontmatter.aiService],
-    };
+    try {
+      const requestUrl = frontmatter.url || getAiApiUrls(frontmatter)[frontmatter.aiService];
+      const providerIds = getRequestProviderIds(frontmatter.aiService, frontmatter.model, requestUrl);
+      if (!(await this.services.hostTrustService.authorizeRequestUrl(providerIds, requestUrl))) {
+        const providers = providerIds.map(getProviderLabel).join(", ");
+        new Notice(
+          `${PLUGIN_PREFIX} Nothing was sent. This note uses ${describeRequestUrl(requestUrl)}, which is not your ` +
+            `configured ${providers} address. Check the url in this note's frontmatter.`,
+          NOTICE_DURATION_LONG_MS
+        );
+        return;
+      }
 
-    await aiService.inferTitle(view, settingsWithApiKey, messages, editorService);
-    this.statusBarManager.clear();
+      const { messages } = await editorService.getMessagesFromEditor(target.requireEditor(), settings);
+      target.requireEditor();
+      const settingsWithApiKey = {
+        ...settings,
+        ...frontmatter,
+        openrouterApiKey: apiAuthService.getApiKey(settings, AI_SERVICE_OPENROUTER),
+        url: requestUrl,
+      };
+
+      await aiService.inferTitle(target, settingsWithApiKey, messages, editorService);
+    } finally {
+      this.stopStreamingHandler.clearCurrentAiService(aiService);
+      this.statusBarManager.clear();
+    }
   }
 
   getCommand(): CommandMetadata {

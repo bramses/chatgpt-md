@@ -2,6 +2,7 @@ import { requestUrl } from "obsidian";
 import { ChatGPT_MDSettings } from "src/Models/Config";
 import { ProviderModelData, ProviderType } from "./ProviderAdapter";
 import { BaseProviderAdapter } from "./BaseProviderAdapter";
+import { Logger } from "src/Utilities/Logger";
 
 /**
  * Model data from Anthropic API
@@ -11,6 +12,10 @@ interface AnthropicModel extends ProviderModelData {
   type: string;
 }
 
+interface AnthropicModelsResponse {
+  data?: AnthropicModel[];
+}
+
 /**
  * Adapter for Anthropic (Claude) API provider
  * Encapsulates Anthropic-specific logic and configuration
@@ -18,10 +23,6 @@ interface AnthropicModel extends ProviderModelData {
 export class AnthropicAdapter extends BaseProviderAdapter {
   readonly type: ProviderType = "anthropic";
   readonly displayName = "Anthropic";
-
-  getDefaultBaseUrl(): string {
-    return "https://api.anthropic.com";
-  }
 
   getAuthHeaders(apiKey: string): Record<string, string> {
     return {
@@ -36,7 +37,7 @@ export class AnthropicAdapter extends BaseProviderAdapter {
     url: string,
     apiKey: string | undefined,
     settings: ChatGPT_MDSettings | undefined,
-    makeGetRequest: (url: string, headers: Record<string, string>, provider: string) => Promise<any>
+    makeGetRequest: (url: string, headers: Record<string, string>, provider: string) => Promise<unknown>
   ): Promise<string[]> {
     if (!this.validateApiKey(apiKey)) {
       return [];
@@ -54,7 +55,7 @@ export class AnthropicAdapter extends BaseProviderAdapter {
         headers: headers,
       });
 
-      const data = response.json;
+      const data = response.json as AnthropicModelsResponse;
 
       if (data.data && Array.isArray(data.data)) {
         return data.data
@@ -63,15 +64,11 @@ export class AnthropicAdapter extends BaseProviderAdapter {
           .sort();
       }
 
-      console.warn("Unexpected response format from Anthropic models API");
+      Logger.warn("Unexpected response format from Anthropic models API");
       return [];
     } catch (error) {
       this.handleFetchError(error);
       return [];
     }
-  }
-
-  supportsSystemField(): boolean {
-    return true; // Anthropic supports system field in payload
   }
 }

@@ -1,122 +1,165 @@
-import {
-  AI_SERVICE_ANTHROPIC,
-  AI_SERVICE_GEMINI,
-  AI_SERVICE_LMSTUDIO,
-  AI_SERVICE_OLLAMA,
-  AI_SERVICE_OPENAI,
-  AI_SERVICE_OPENROUTER,
-  AI_SERVICE_ZAI,
-} from "src/Constants";
+import type { App, SecretComponent } from "obsidian";
 import { ChatGPT_MDSettings } from "src/Models/Config";
-import { NotificationService } from "./NotificationService";
-import { validateApiKey as validateApiKeyFormat } from "src/Utilities/InputValidator";
+import {
+  CredentialDefinition,
+  findProviderDefinition,
+  getCredentialDefinitions,
+  WEB_SEARCH_CREDENTIAL,
+} from "./Providers/ProviderRegistry";
 
-/**
- * Checks if an API key is valid (not empty or undefined)
- * @param apiKey The API key to check
- * @returns True if the API key is valid, false otherwise
- */
-export function isValidApiKey(apiKey?: string): boolean {
-  return !!apiKey && apiKey.trim() !== "";
+const SECRET_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+type SecretComponentConstructor = new (app: App, containerEl: HTMLElement) => SecretComponent;
+
+interface SecretStorageCapability {
+  setSecret(id: string, secret: string): void;
+  getSecret(id: string): unknown;
+  listSecrets(): unknown;
 }
 
-/**
- * ApiAuthService handles authentication for API requests
- * It centralizes API key management and validation
- */
+export type CredentialMigrationStatus = "migrated" | "failed" | "preserved" | "skipped";
+
+export interface CredentialMigrationResult {
+  category: CredentialDefinition["category"];
+  status: CredentialMigrationStatus;
+}
+
+export interface CredentialMigrationSummary {
+  supported: boolean;
+  results: CredentialMigrationResult[];
+}
+
+export function isValidApiKey(apiKey: unknown): apiKey is string {
+  return typeof apiKey === "string" && apiKey.trim().length > 0;
+}
+
+export function isValidSecretId(value: unknown): value is string {
+  return typeof value === "string" && SECRET_ID_PATTERN.test(value);
+}
+
+function isConstructible(value: unknown): value is SecretComponentConstructor {
+  if (typeof value !== "function") return false;
+  try {
+    Reflect.construct(String, [], value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function getStorage(app: unknown): SecretStorageCapability | null {
+  if (!app || typeof app !== "object") return null;
+  try {
+    const storage = (app as { secretStorage?: unknown }).secretStorage;
+    if (!storage || typeof storage !== "object") return null;
+    const candidate = storage as Record<string, unknown>;
+    if (
+      typeof candidate.setSecret !== "function" ||
+      typeof candidate.getSecret !== "function" ||
+      typeof candidate.listSecrets !== "function"
+    ) {
+      return null;
+    }
+    return storage as SecretStorageCapability;
+  } catch {
+    return null;
+  }
+}
+
+/** Owns capability checks, opaque reference resolution, and safe plaintext migration. */
 export class ApiAuthService {
-  private notificationService: NotificationService;
+  private readonly storage: SecretStorageCapability | null;
+  private readonly secretComponent: SecretComponentConstructor | null;
 
-  constructor(notificationService?: NotificationService) {
-    this.notificationService = notificationService || new NotificationService();
+  constructor(app?: unknown, secretComponent?: unknown) {
+    this.storage = getStorage(app);
+    this.secretComponent = isConstructible(secretComponent) ? secretComponent : null;
   }
 
-  /**
-   * Get the appropriate API key for the service from settings
-   * @param settings The plugin settings
-   * @param serviceType The AI service type
-   * @returns The API key for the service
-   */
+  isSecureStorageSupported(): boolean {
+    return this.storage !== null && this.secretComponent !== null;
+  }
+
+  getSecretComponentConstructor(): SecretComponentConstructor | null {
+    return this.isSecureStorageSupported() ? this.secretComponent : null;
+  }
+
   getApiKey(settings: ChatGPT_MDSettings, serviceType: string): string {
-    switch (serviceType) {
-      case AI_SERVICE_OPENAI:
-        return settings.apiKey;
-      case AI_SERVICE_OPENROUTER:
-        return settings.openrouterApiKey;
-      case AI_SERVICE_ANTHROPIC:
-        return settings.anthropicApiKey;
-      case AI_SERVICE_GEMINI:
-        return settings.geminiApiKey;
-      case AI_SERVICE_ZAI:
-        return settings.zaiApiKey;
-      case AI_SERVICE_OLLAMA:
-        return ""; // Ollama doesn't use an API key
-      case AI_SERVICE_LMSTUDIO:
-        return ""; // LM Studio doesn't use an API key
-      default:
-        return "";
-    }
+    return this.resolveProviderCredential(settings, serviceType);
   }
 
-  /**
-   * Validate that the API key is present and valid
-   * @param apiKey The API key to validate
-   * @param serviceName The name of the service for error messages
-   * @throws Error if the API key is invalid
-   */
-  validateApiKey(apiKey: string | undefined, serviceName: string): void {
-    // Skip validation for Ollama and LM Studio as they don't require an API key
-    if (serviceName === AI_SERVICE_OLLAMA || serviceName === AI_SERVICE_LMSTUDIO) {
-      return;
-    }
+  resolveProviderCredential(settings: ChatGPT_MDSettings, serviceType: string): string {
+    const definition = findProviderDefinition(serviceType)?.credential;
+    return definition ? this.resolveCredential(settings, definition) : "";
+  }
 
+  resolveWebSearchCredential(settings: ChatGPT_MDSettings): string {
+    return this.resolveCredential(settings, WEB_SEARCH_CREDENTIAL);
+  }
+
+  hasValidReference(settings: ChatGPT_MDSettings, definition: CredentialDefinition): boolean {
+    if (!this.isSecureStorageSupported()) return false;
+    return this.resolveReference(settings[definition.secretIdSetting]) !== "";
+  }
+
+  async migrateLegacyCredentials(
+    settings: ChatGPT_MDSettings,
+    persist: () => Promise<void>
+  ): Promise<CredentialMigrationSummary> {
+    if (!this.isSecureStorageSupported()) return { supported: false, results: [] };
+
+    const results: CredentialMigrationResult[] = [];
+    for (const definition of getCredentialDefinitions()) {
+      results.push(await this.migrateCredential(settings, definition, persist));
+    }
+    return { supported: true, results };
+  }
+
+  private resolveCredential(settings: ChatGPT_MDSettings, definition: CredentialDefinition): string {
+    const legacy = settings[definition.legacySetting];
+    if (!this.isSecureStorageSupported()) return isValidApiKey(legacy) ? legacy : "";
+
+    const resolved = this.resolveReference(settings[definition.secretIdSetting]);
+    if (resolved) return resolved;
+    return isValidApiKey(legacy) ? legacy : "";
+  }
+
+  private resolveReference(reference: unknown): string {
+    if (!this.storage || !isValidSecretId(reference)) return "";
     try {
-      validateApiKeyFormat(apiKey, serviceName);
-    } catch (_error) {
-      const errorMessage = `${serviceName} API key is missing or invalid. Please add your ${serviceName} API key in the settings or set your default model in the settings if you use Ollama or LM Studio.`;
-      this.notificationService.showError(errorMessage);
-      throw new Error(errorMessage);
+      const secret = this.storage.getSecret(reference);
+      return isValidApiKey(secret) ? secret : "";
+    } catch {
+      return "";
     }
   }
 
-  /**
-   * Create authentication headers for the API request
-   * @param apiKey The API key
-   * @param serviceType The AI service type
-   * @returns Headers object with authentication
-   */
-  createAuthHeaders(apiKey: string, serviceType: string): Record<string, string> {
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-    };
-
-    switch (serviceType) {
-      case AI_SERVICE_OPENAI:
-        headers["Authorization"] = `Bearer ${apiKey}`;
-        break;
-      case AI_SERVICE_OPENROUTER:
-        headers["Authorization"] = `Bearer ${apiKey}`;
-        headers["HTTP-Referer"] = "https://github.com/bramses/chatgpt-md";
-        headers["X-Title"] = "Obsidian ChatGPT MD Plugin";
-        break;
-      case AI_SERVICE_ANTHROPIC:
-        headers["x-api-key"] = apiKey;
-        headers["anthropic-version"] = "2023-06-01";
-        break;
-      case AI_SERVICE_GEMINI:
-        headers["x-goog-api-key"] = apiKey;
-        break;
-      case AI_SERVICE_ZAI:
-        headers["Authorization"] = `Bearer ${apiKey}`;
-        break;
-      case AI_SERVICE_OLLAMA:
-        // Ollama doesn't require authentication headers
-        break;
-      case AI_SERVICE_LMSTUDIO:
-        // LM Studio doesn't require authentication headers
-        break;
+  private async migrateCredential(
+    settings: ChatGPT_MDSettings,
+    definition: CredentialDefinition,
+    persist: () => Promise<void>
+  ): Promise<CredentialMigrationResult> {
+    const legacy = settings[definition.legacySetting];
+    if (!isValidApiKey(legacy)) return { category: definition.category, status: "skipped" };
+    if (this.hasValidReference(settings, definition)) {
+      return { category: definition.category, status: "preserved" };
     }
 
-    return headers;
+    const oldReference = settings[definition.secretIdSetting];
+    try {
+      this.storage!.setSecret(definition.ownedSecretId, legacy);
+      this.assign(settings, definition.secretIdSetting, definition.ownedSecretId);
+      this.assign(settings, definition.legacySetting, "");
+      await persist();
+      return { category: definition.category, status: "migrated" };
+    } catch {
+      this.assign(settings, definition.secretIdSetting, oldReference);
+      this.assign(settings, definition.legacySetting, legacy);
+      return { category: definition.category, status: "failed" };
+    }
+  }
+
+  private assign(settings: ChatGPT_MDSettings, key: keyof ChatGPT_MDSettings, value: unknown): void {
+    (settings as unknown as Record<string, unknown>)[key] = value;
   }
 }

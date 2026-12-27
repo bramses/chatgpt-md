@@ -1,9 +1,10 @@
-import { App, Editor, TFile } from "obsidian";
+import { Editor } from "obsidian";
 import { Message } from "src/Models/Message";
 import { ChatGPT_MDSettings } from "src/Models/Config";
 import { FileService } from "./FileService";
 import { NotificationService } from "./NotificationService";
 import { HORIZONTAL_LINE_MD, NEWLINE, ROLE_ASSISTANT, ROLE_IDENTIFIER, ROLE_USER } from "src/Constants";
+import { Logger } from "src/Utilities/Logger";
 import {
   escapeRegExp,
   extractRoleAndMessage as extractRoleAndMessageUtil,
@@ -16,12 +17,10 @@ import {
   removeYAMLFrontMatter,
   splitMessages,
 } from "../Utilities/MessageHelpers";
-import { getFileForEditor } from "../Utilities/EditorHelpers";
 
-/**
- * Service responsible for all message-related operations
- * Now uses utility functions for common operations
- */
+import type { ChatTarget } from "./ChatTarget";
+import type { AiResponse } from "src/Types/AiTypes";
+
 export class MessageService {
   constructor(
     private fileService: FileService,
@@ -29,51 +28,11 @@ export class MessageService {
   ) {}
 
   /**
-   * Find links in a message
-   * Delegates to utility function
-   */
-  findLinksInMessage(message: string): { link: string; title: string }[] {
-    return findLinksInMessage(message);
-  }
-
-  /**
-   * Split text into messages based on horizontal line separator
-   * Delegates to utility function
-   */
-  splitMessages(text: string | undefined): string[] {
-    return splitMessages(text);
-  }
-
-  /**
-   * Remove YAML frontmatter from text
-   * Delegates to utility function
-   */
-  removeYAMLFrontMatter(note: string | undefined): string | undefined {
-    return removeYAMLFrontMatter(note);
-  }
-
-  /**
-   * Remove comments from messages
-   * Delegates to utility function
-   */
-  removeCommentsFromMessages(message: string): string {
-    return removeCommentBlocks(message);
-  }
-
-  /**
-   * Extract role and content from a message
-   * Delegates to utility function
-   */
-  extractRoleAndMessage(message: string): Message {
-    return extractRoleAndMessageUtil(message);
-  }
-
-  /**
    * Clean messages from the editor content
    */
   cleanMessagesFromNote(editor: Editor): string[] {
-    const messages = this.splitMessages(this.removeYAMLFrontMatter(editor.getValue()));
-    return messages.map((msg) => this.removeCommentsFromMessages(msg));
+    const messages = splitMessages(removeYAMLFrontMatter(editor.getValue()));
+    return messages.map(removeCommentBlocks);
   }
 
   /**
@@ -90,7 +49,7 @@ export class MessageService {
 
     messages = await Promise.all(
       messages.map(async (message) => {
-        const links = this.findLinksInMessage(message);
+        const links = findLinksInMessage(message);
         for (const link of links) {
           try {
             let content = await this.fileService.getLinkedNoteContent(link.title);
@@ -103,17 +62,17 @@ export class MessageService {
                 "gm"
               );
               content = content?.replace(regex, "");
-              content = this.removeYAMLFrontMatter(content) || null;
+              content = removeYAMLFrontMatter(content) || null;
 
               message = message.replace(
                 new RegExp(escapeRegExp(link.link), "g"),
                 `${NEWLINE}${link.title}${NEWLINE}${content}${NEWLINE}`
               );
             } else {
-              console.warn(`Error fetching linked note content for: ${link.link}`);
+              Logger.warn(`Error fetching linked note content for: ${link.link}`);
             }
           } catch (error) {
-            console.error(error);
+            Logger.error("Error expanding linked note", { error, link: link.title });
           }
         }
 
@@ -122,130 +81,26 @@ export class MessageService {
     );
 
     // Extract roles from each message
-    const messagesWithRole = messages.map((msg) => this.extractRoleAndMessage(msg));
+    const messagesWithRole = messages.map(extractRoleAndMessageUtil);
 
     return { messages, messagesWithRole };
   }
 
-  /**
-   * Add system commands to messages
-   */
-  addSystemCommandsToMessages(messagesWithRole: Message[], systemCommands: string[] | null): Message[] {
-    if (!systemCommands || systemCommands.length === 0) {
-      return messagesWithRole;
-    }
+  /** Complete the reply on the same destination as any streamed chunks. */
+  async processResponse(target: ChatTarget, response: AiResponse, settings: ChatGPT_MDSettings): Promise<void> {
+    if (response.wasAborted) return;
+    const prefix = getHeadingPrefix(settings.headingLevel);
+    const userHeader = getHeaderRole(prefix, ROLE_USER);
+    const content =
+      response.mode === "streaming"
+        ? userHeader
+        : getHeaderRole(prefix, ROLE_ASSISTANT, response.model) + (response.fullString || "[No response]") + userHeader;
 
-    // Add system commands to the beginning of the list
-    const systemMessages = systemCommands.map((command) => ({
-      role: "system",
-      content: command,
-    }));
-
-    return [...systemMessages, ...messagesWithRole];
-  }
-
-  /**
-   * Format a message for display
-   */
-  formatMessage(message: Message, headingLevel: number, model?: string): string {
-    const headingPrefix = getHeadingPrefix(headingLevel);
-    const roleHeader = getHeaderRole(headingPrefix, message.role, model);
-    return `${roleHeader}${message.content}`;
-  }
-
-  /**
-   * Append a message to the editor
-   */
-  appendMessage(editor: Editor, message: string, headingLevel: number): void {
-    const headingPrefix = getHeadingPrefix(headingLevel);
-    const assistantRoleHeader = getHeaderRole(headingPrefix, ROLE_ASSISTANT);
-    const userRoleHeader = getHeaderRole(headingPrefix, ROLE_USER);
-
-    editor.replaceRange(`${assistantRoleHeader}${message}${userRoleHeader}`, editor.getCursor());
-  }
-
-  /**
-   * Process an AI response and update the editor
-   */
-  processResponse(
-    editor: Editor,
-    response: any,
-    settings: ChatGPT_MDSettings,
-    app?: App,
-    targetFile?: TFile | null
-  ): void {
-    if (response.mode === "streaming") {
-      // Only add user section if streaming was not aborted
-      if (!response.wasAborted) {
-        this.processStreamingResponse(editor, settings, app, targetFile);
-      }
-    } else {
-      this.processStandardResponse(editor, response, settings);
-    }
-  }
-
-  /**
-   * Process a streaming response by adding user delimiter
-   */
-  private processStreamingResponse(
-    editor: Editor,
-    settings: ChatGPT_MDSettings,
-    app?: App,
-    targetFile?: TFile | null
-  ): void {
-    const headingPrefix = getHeadingPrefix(settings.headingLevel);
-    const userHeader = getHeaderRole(headingPrefix, ROLE_USER);
-
-    // If the user navigated to a different note while streaming, the live
-    // editor now shows the wrong file. Append the delimiter to the original
-    // file directly instead of corrupting the now-active note.
-    if (app && targetFile && getFileForEditor(app, editor)?.path !== targetFile.path) {
-      void app.vault.process(targetFile, (data) => data + userHeader);
-      return;
-    }
-
-    // Get cursor position set by ApiResponseParser after streaming completes
-    const cursorBeforeHeader = editor.getCursor();
-
-    // Insert user header at current position
-    editor.replaceRange(userHeader, cursorBeforeHeader);
-
-    // Calculate cursor position after the inserted header
-    const newCursor = editor.offsetToPos(editor.posToOffset(cursorBeforeHeader) + userHeader.length);
-
-    // Set cursor to end of inserted content
-    editor.setCursor(newCursor);
-  }
-
-  /**
-   * Process a standard (non-streaming) response
-   */
-  private processStandardResponse(editor: Editor, response: any, settings: ChatGPT_MDSettings): void {
-    let responseStr: string;
-    let model: string | undefined;
-
-    if (typeof response === "object" && response !== null) {
-      responseStr = response.fullString || JSON.stringify(response.text || response) || "[No response]";
-      model = response.model;
-    } else {
-      responseStr = String(response || "[No response]");
-    }
-
-    const headingPrefix = getHeadingPrefix(settings.headingLevel);
-    const assistantHeader = getHeaderRole(headingPrefix, ROLE_ASSISTANT, model);
-    const userHeader = getHeaderRole(headingPrefix, ROLE_USER);
-
-    // Get cursor position before insertion
-    const cursorBeforeInsertion = editor.getCursor();
-    const fullContent = `${assistantHeader}${responseStr}${userHeader}`;
-
-    // Insert full response content
-    editor.replaceRange(fullContent, cursorBeforeInsertion);
-
-    // Calculate final cursor position using offset API
-    const newCursor = editor.offsetToPos(editor.posToOffset(cursorBeforeInsertion) + fullContent.length);
-
-    // Set cursor to end of inserted content
-    editor.setCursor(newCursor);
+    target.write(content, (editor, text) => {
+      const cursor = editor.getCursor();
+      editor.replaceRange(text, cursor);
+      editor.setCursor(editor.offsetToPos(editor.posToOffset(cursor) + text.length));
+    });
+    await target.finishWrites();
   }
 }

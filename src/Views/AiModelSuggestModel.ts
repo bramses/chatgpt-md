@@ -2,6 +2,7 @@ import { App, Editor, Notice, SuggestModal } from "obsidian";
 import { EditorService } from "../Services/EditorService";
 import { ChatGPT_MDSettings } from "src/Models/Config";
 import { isModelWhitelisted } from "src/Services/ToolSupportDetector";
+import { Logger } from "src/Utilities/Logger";
 
 export class AiModelSuggestModal extends SuggestModal<string> {
   private modelNames: string[];
@@ -23,7 +24,7 @@ export class AiModelSuggestModal extends SuggestModal<string> {
     this.settings = settings;
     this.limit = this.modelNames.length;
     if (this.modelNames.length > 0) {
-      this.setPlaceholder("Select Large Language Model");
+      this.setPlaceholder("Select large language model");
     } else {
       this.setPlaceholder("Loading available models...");
     }
@@ -34,16 +35,12 @@ export class AiModelSuggestModal extends SuggestModal<string> {
   }
 
   renderSuggestion(model: string, el: HTMLElement) {
-    const container = el.createEl("div", { cls: "ai-model-suggestion" });
-    container.style.display = "flex";
-    container.style.alignItems = "center";
-    container.style.gap = "8px";
-
-    container.createEl("span", { text: model });
+    const container = el.createDiv({ cls: "ai-model-suggestion" });
+    container.createSpan({ text: model });
 
     // Enhanced tool indicator badge if tool calling is enabled and model supports tools
     if (this.settings?.enableToolCalling && isModelWhitelisted(model, this.settings.toolEnabledModels)) {
-      const badge = container.createEl("span", {
+      const badge = container.createSpan({
         cls: "ai-model-tool-badge",
         text: "Tools",
       });
@@ -51,7 +48,11 @@ export class AiModelSuggestModal extends SuggestModal<string> {
     }
   }
 
-  async onChooseSuggestion(modelName: string, evt: MouseEvent | KeyboardEvent) {
+  onChooseSuggestion(modelName: string, _evt: MouseEvent | KeyboardEvent): void {
+    void this.applyModel(modelName);
+  }
+
+  private async applyModel(modelName: string): Promise<void> {
     if (this.modelNames.indexOf(modelName) === -1 || this.modelNames.length === 0) {
       return;
     }
@@ -60,8 +61,8 @@ export class AiModelSuggestModal extends SuggestModal<string> {
     try {
       await this.editorService.setModel(this.editor, modelName);
     } catch (error) {
-      console.error("[ChatGPT MD] Error setting model in frontmatter:", error);
-      new Notice(`Error setting model: ${error.message}`);
+      Logger.error("[ChatGPT MD] Error setting model in frontmatter", { error });
+      new Notice(`Error setting model: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
 }

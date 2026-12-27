@@ -1,4 +1,4 @@
-import { App, Plugin } from "obsidian";
+import { App, Plugin, SecretComponent } from "obsidian";
 import { FileService } from "src/Services/FileService";
 import { MessageService } from "src/Services/MessageService";
 import { TemplateService } from "src/Services/TemplateService";
@@ -11,6 +11,7 @@ import { ApiAuthService } from "src/Services/ApiAuthService";
 import { AiProviderService } from "src/Services/AiProviderService";
 import { SettingsService } from "src/Services/SettingsService";
 import { ToolService } from "src/Services/ToolService";
+import { HostTrustService } from "src/Services/HostTrustService";
 import { VaultSearchService } from "src/Services/VaultSearchService";
 import { WebSearchService } from "src/Services/WebSearchService";
 import { AgentService } from "src/Services/AgentService";
@@ -33,7 +34,6 @@ export class ServiceContainer {
   // Utility services
   readonly notificationService: NotificationService;
   readonly errorService: ErrorService;
-  readonly apiService: ApiService;
   readonly apiAuthService: ApiAuthService;
 
   // Content services
@@ -57,12 +57,14 @@ export class ServiceContainer {
   readonly webSearchService: WebSearchService;
   readonly toolService: ToolService;
 
+  // Credential guard for request URLs chosen by note frontmatter
+  readonly hostTrustService: HostTrustService;
+
   private constructor(
     app: App,
     plugin: Plugin,
     notificationService: NotificationService,
     errorService: ErrorService,
-    apiService: ApiService,
     apiAuthService: ApiAuthService,
     fileService: FileService,
     frontmatterManager: FrontmatterManager,
@@ -74,13 +76,13 @@ export class ServiceContainer {
     agentService: AgentService,
     vaultSearchService: VaultSearchService,
     webSearchService: WebSearchService,
-    toolService: ToolService
+    toolService: ToolService,
+    hostTrustService: HostTrustService
   ) {
     this.app = app;
     this.plugin = plugin;
     this.notificationService = notificationService;
     this.errorService = errorService;
-    this.apiService = apiService;
     this.apiAuthService = apiAuthService;
     this.fileService = fileService;
     this.frontmatterManager = frontmatterManager;
@@ -93,6 +95,7 @@ export class ServiceContainer {
     this.vaultSearchService = vaultSearchService;
     this.webSearchService = webSearchService;
     this.toolService = toolService;
+    this.hostTrustService = hostTrustService;
   }
 
   /**
@@ -103,69 +106,36 @@ export class ServiceContainer {
    * to composite services (depend on other services).
    */
   static create(app: App, plugin: Plugin): ServiceContainer {
-    // === Leaf services (no dependencies) ===
-    const notificationService = new NotificationService();
-    const errorService = new ErrorService(notificationService);
-    const apiService = new ApiService(errorService, notificationService);
-    const apiAuthService = new ApiAuthService(notificationService);
+    const infrastructure = this.createInfrastructureServices(app);
+    const content = this.createContentServices(app, infrastructure.notificationService);
+    const composites = this.createCompositeServices(app, plugin, infrastructure, content);
+    const { settingsService, editorService, templateService, agentService } = composites;
 
-    // === Content services ===
-    const fileService = new FileService(app);
-    const frontmatterManager = new FrontmatterManager(app);
-    const messageService = new MessageService(fileService, notificationService);
+    const aiProviderService = () =>
+      new AiProviderService(new ApiService(), infrastructure.apiAuthService, infrastructure.notificationService);
 
-    // === Settings service (now includes frontmatter operations) ===
-    const settingsService = new SettingsService(plugin, frontmatterManager, notificationService, errorService);
-
-    // === Editor service (composite, now includes content operations) ===
-    // Create with settingsService (now includes frontmatter operations)
-    const editorService = new EditorService(
-      app,
-      fileService,
-      messageService,
-      undefined, // templateService - will be set after creation
-      settingsService
-    );
-
-    // Now create templateService with the merged editorService
-    const templateService = new TemplateService(app, fileService, editorService);
-
-    // === Agent service ===
-    const agentService = new AgentService(app, fileService, frontmatterManager);
-
-    // Late-bind agent service to settings service (same pattern as templateService)
-    settingsService.setAgentService(agentService);
-
-    // === AI service factory ===
-    // Using a factory function to create new instances when needed
-    const aiProviderService = () => new AiProviderService();
-
-    // Set the save settings callback for AI services
-    AiProviderService.setSaveSettingsCallback(settingsService.saveSettings.bind(settingsService));
-
-    // === Tool services (consolidated) ===
-    const vaultSearchService = new VaultSearchService(app, fileService);
-    const webSearchService = new WebSearchService(notificationService);
+    const vaultSearchService = new VaultSearchService(app, content.fileService);
+    const webSearchService = new WebSearchService(infrastructure.notificationService);
     const toolService = new ToolService(
       app,
-      fileService,
-      notificationService,
-      settingsService.getSettings(),
+      content.fileService,
+      infrastructure.notificationService,
+      composites.settingsService.getSettings(),
       vaultSearchService,
-      webSearchService
+      webSearchService,
+      undefined,
+      infrastructure.apiAuthService
     );
 
-    // === Create container ===
     return new ServiceContainer(
       app,
       plugin,
-      notificationService,
-      errorService,
-      apiService,
-      apiAuthService,
-      fileService,
-      frontmatterManager,
-      messageService,
+      infrastructure.notificationService,
+      infrastructure.errorService,
+      infrastructure.apiAuthService,
+      content.fileService,
+      content.frontmatterManager,
+      content.messageService,
       templateService,
       editorService,
       aiProviderService,
@@ -173,7 +143,62 @@ export class ServiceContainer {
       agentService,
       vaultSearchService,
       webSearchService,
-      toolService
+      toolService,
+      new HostTrustService(app, settingsService, infrastructure.apiAuthService)
     );
+  }
+
+  private static createCompositeServices(
+    app: App,
+    plugin: Plugin,
+    infrastructure: ReturnType<typeof ServiceContainer.createInfrastructureServices>,
+    content: ReturnType<typeof ServiceContainer.createContentServices>
+  ): {
+    settingsService: SettingsService;
+    editorService: EditorService;
+    templateService: TemplateService;
+    agentService: AgentService;
+  } {
+    const agentService = new AgentService(app, content.fileService, content.frontmatterManager);
+    const settingsService = new SettingsService(
+      plugin,
+      content.frontmatterManager,
+      agentService,
+      infrastructure.notificationService,
+      infrastructure.apiAuthService
+    );
+    const editorService = new EditorService(content.fileService, content.messageService, settingsService);
+    return {
+      settingsService,
+      editorService,
+      agentService,
+      templateService: new TemplateService(app, content.fileService, infrastructure.notificationService),
+    };
+  }
+
+  private static createInfrastructureServices(app: App): {
+    notificationService: NotificationService;
+    errorService: ErrorService;
+    apiAuthService: ApiAuthService;
+  } {
+    const notificationService = new NotificationService();
+    const errorService = new ErrorService(notificationService);
+    return {
+      notificationService,
+      errorService,
+      apiAuthService: new ApiAuthService(app, SecretComponent),
+    };
+  }
+
+  private static createContentServices(
+    app: App,
+    notificationService: NotificationService
+  ): { fileService: FileService; frontmatterManager: FrontmatterManager; messageService: MessageService } {
+    const fileService = new FileService(app, notificationService);
+    return {
+      fileService,
+      frontmatterManager: new FrontmatterManager(app),
+      messageService: new MessageService(fileService, notificationService),
+    };
   }
 }

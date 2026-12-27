@@ -33,16 +33,3 @@ export function flushBufferedText(
 
   return currentCursor;
 }
-
-/**
- * Calculate new cursor position after inserting text at a specific position
- */
-export function calculateCursorAfterInsert(
-  editor: Editor,
-  text: string,
-  insertPosition: EditorPosition
-): EditorPosition {
-  const offset = editor.posToOffset(insertPosition);
-  const newOffset = offset + text.length;
-  return editor.offsetToPos(newOffset);
-}

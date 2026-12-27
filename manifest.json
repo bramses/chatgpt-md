@@ -1,9 +1,9 @@
 {
   "id": "chatgpt-md",
   "name": "ChatGPT MD",
-  "version": "3.1.0",
-  "minAppVersion": "0.15.0",
-  "description": "A seamless integration of ChatGPT, OpenRouter.ai and local LLMs via Ollama into Obsidian.",
+  "version": "3.3.2",
+  "minAppVersion": "1.11.4",
+  "description": "Chat with cloud and local AI providers directly in your notes.",
   "author": "Deniz Okcu (created by Bram Adams)",
   "authorUrl": "https://www.bramadams.dev",
   "fundingUrl": "https://www.bramadams.dev/#/portal/",

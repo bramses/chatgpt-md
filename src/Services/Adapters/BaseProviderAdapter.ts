@@ -1,4 +1,5 @@
 import { ChatGPT_MDSettings } from "src/Models/Config";
+import { Logger } from "src/Utilities/Logger";
 import { ProviderAdapter, ProviderType } from "./ProviderAdapter";
 
 /**
@@ -8,11 +9,6 @@ import { ProviderAdapter, ProviderType } from "./ProviderAdapter";
 export abstract class BaseProviderAdapter implements ProviderAdapter {
   abstract readonly type: ProviderType;
   abstract readonly displayName: string;
-
-  /**
-   * Get the default base URL for this provider
-   */
-  abstract getDefaultBaseUrl(): string;
 
   /**
    * Get authentication headers for API requests
@@ -26,32 +22,8 @@ export abstract class BaseProviderAdapter implements ProviderAdapter {
     url: string,
     apiKey: string | undefined,
     settings: ChatGPT_MDSettings | undefined,
-    makeGetRequest: (url: string, headers: Record<string, string>, provider: string) => Promise<any>
+    makeGetRequest: (url: string, headers: Record<string, string>, provider: string) => Promise<unknown>
   ): Promise<string[]>;
-
-  /**
-   * Get the system message role for this provider
-   * Default: "system" (OpenAI overrides to "developer")
-   */
-  getSystemMessageRole(): "system" | "developer" {
-    return "system";
-  }
-
-  /**
-   * Whether this provider supports a system field in the API payload
-   * Default: false (Anthropic overrides to true)
-   */
-  supportsSystemField(): boolean {
-    return false;
-  }
-
-  /**
-   * Whether this provider supports tool calling
-   * Default: true
-   */
-  supportsToolCalling(): boolean {
-    return true;
-  }
 
   /**
    * Whether this provider requires an API key
@@ -84,19 +56,40 @@ export abstract class BaseProviderAdapter implements ProviderAdapter {
   /**
    * Handle fetch models error with consistent logging
    */
-  protected handleFetchError(error: any, customMessage?: string): void {
+  protected handleFetchError(error: unknown, customMessage?: string): void {
     const errorMessage = customMessage || `Error fetching ${this.displayName} models`;
-    console.error(`${errorMessage}:`, error);
+    Logger.error(errorMessage, { error });
+  }
+
+  /**
+   * Connection refusal is expected when an optional local provider is not running.
+   * Keep it available for diagnostics without presenting it as an application error.
+   */
+  protected handleLocalFetchError(error: unknown): void {
+    const message = error instanceof Error ? error.message : String(error);
+
+    if (/ERR_CONNECTION_REFUSED|ECONNREFUSED/i.test(message)) {
+      Logger.debug(`[ChatGPT MD] ${this.displayName} is not running; skipping model discovery.`);
+      return;
+    }
+
+    this.handleFetchError(error);
   }
 
   /**
    * Validate API key is present
    */
+  protected getObjectArray(response: unknown, key: string): Array<Record<string, unknown>> {
+    if (!response || typeof response !== "object") return [];
+    const value = (response as Record<string, unknown>)[key];
+    return Array.isArray(value)
+      ? value.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+      : [];
+  }
+
   protected validateApiKey(apiKey: string | undefined): boolean {
     if (!apiKey && this.requiresApiKey()) {
-      console.error(
-        `${this.displayName} API key is missing. Please add your ${this.displayName} API key in the settings.`
-      );
+      Logger.error(`${this.displayName} API key is missing. Please add it in settings.`);
       return false;
     }
     return true;
@@ -107,7 +100,7 @@ export abstract class BaseProviderAdapter implements ProviderAdapter {
    * Most OpenAI-compatible providers use "/v1"
    * @param url - Optional URL parameter (ignored by most providers)
    */
-  getApiPathSuffix(_url?: string): string {
-    return "/v1";
+  getApiPathSuffix(url?: string): string {
+    return url?.replace(/\/+$/, "").endsWith("/v1") ? "" : "/v1";
   }
 }

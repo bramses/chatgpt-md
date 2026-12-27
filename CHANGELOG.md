@@ -1,5 +1,60 @@
 # ChatGPT MD Changelog
 
+## v3.3.2 - Request Host Guard and Dependency Upgrades
+
+- Security: a note's frontmatter `url` no longer sends the stored provider API key, note text, or linked-note content to an untrusted host without a one-time approval naming the host and provider. Approvals are listed under **Trusted Custom Hosts** in settings and can be revoked there.
+- Model listing (the model picker and startup fetch) only uses the addresses configured in settings; a per-note URL no longer contributes models to the picker.
+- Upgrades non-major dependencies (AI SDK family, zod, ESLint, Jest, Prettier).
+## v3.3.1 - Dependency Upgrades and Agent Instruction Migration
+
+- Upgrades the Vercel AI SDK family (ai 7.0.85), zod 4.5.4, and dev tooling (TypeScript 6.0.3, ESLint 10.9, Jest 30.5).
+- Pins the `obsidian` typings and the exact CodeMirror peers to the 1.11.4 compatibility floor so the compiler enforces it alongside the lint rules.
+- Narrows tool arguments through each tool's zod schema, required by TypeScript 6's stricter parameter variance checking.
+- Migrates all CLAUDE.md agent instructions to AGENTS.md; the root CLAUDE.md remains as a pointer for tooling compatibility.
+
+## v3.3.0 - Official Obsidian Guidelines and Compatibility Floor
+
+- Adopts the official Obsidian developer guidelines end to end via `eslint-plugin-obsidianmd`, resolving 267 guideline violations with zero errors remaining.
+- Raises the minimum Obsidian version to **1.11.4**, matching what the secure API key storage actually requires. Users on older Obsidian versions stay on 3.2.1 until they update Obsidian.
+- Moves all modal and settings styling to CSS classes in `styles.css` for better theme compatibility; the spinner animation no longer injects a `<style>` element at runtime.
+- Replaces `window.confirm` with an Obsidian-style confirmation modal for the insecure-key cleanup action.
+- Applies Obsidian's sentence-case convention to UI text while preserving the ChatGPT MD branding.
+- Hardens the mobile transport: no static Node.js imports in the bundle, while desktop keeps the CORS-bypassing Node transport behind a guarded require.
+- Fixes unsafe `TFolder`/`TFile` casts in template lookups, types the Anthropic model-list responses, and validates parsed YAML before use.
+
+## v3.2.1 - Mobile Compatibility and Secure API Key Storage
+
+- Fixes plugin startup on Android by building against browser-safe dependency entry points and excluding Node-only runtime imports from the mobile bundle.
+- Stores provider and web-search API keys in Obsidian's vault-local secret storage when both storage and native credential controls are available.
+- Migrates existing plaintext keys safely on load and retries failed categories when settings opens without interrupting authentication.
+- Adds an explicit **Delete insecure copy** action when a valid secure credential and plaintext copy coexist.
+- Keeps replaced or cleared secure records under Obsidian's user-managed lifecycle instead of deleting them.
+- Preserves plaintext controls and authentication on older or partially capable Obsidian versions. Downgrading after migration may require re-entering keys.
+
+## v3.2.0 - Provider Reliability and AI SDK 7
+
+### 🚀 Provider and Model Updates
+
+- Migrated all provider integrations to AI SDK 7 and current provider SDKs.
+- Fixed title inference so it uses the provider selected by the configured model, including the correct API key and base URL.
+- Rebuilds provider clients when the provider, URL, or API key changes, preventing stale clients from being reused across requests.
+- Centralized provider metadata and routing for consistent authentication, URLs, defaults, model discovery, and frontmatter behavior.
+- Refreshed the default tool-capable model list for OpenAI, Anthropic, Gemini, OpenRouter, and Z.AI.
+
+### 🔒 Tool Calling and Streaming
+
+- Preserved human approval by exposing tool declarations to models without allowing the AI SDK to execute tools automatically.
+- Added stricter tool-call normalization, argument validation, and deterministic result formatting.
+- Improved stream consumption, request handling, cancellation, and error reporting across desktop and mobile environments.
+- Improved OpenAI prompt handling and model filtering for prompt and search model variants.
+
+### 🛠️ Reliability and Maintenance
+
+- Expanded automated coverage for providers, settings migrations, tools, streaming, editor/file behavior, and command cancellation.
+- Split settings rendering and service construction into smaller, testable components.
+- Added provider registry completeness checks and safer parsing for provider API responses.
+- Standardized npm-based development, CI, formatting, security audit, and tagged release workflows.
+
 ## v3.1.0 - Agents System
 
 ### 🤖 Major Features

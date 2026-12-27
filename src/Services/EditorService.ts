@@ -1,11 +1,10 @@
-import { App, Editor, MarkdownView, TFile } from "obsidian";
+import { Editor, MarkdownView, TFile } from "obsidian";
+import type { ChatTarget } from "./ChatTarget";
+import type { AiResponse } from "src/Types/AiTypes";
 import { ChatGPT_MDSettings, MergedFrontmatterConfig } from "src/Models/Config";
 import { FileService } from "./FileService";
 import { MessageService } from "./MessageService";
-import { TemplateService } from "./TemplateService";
 import { SettingsService } from "./SettingsService";
-import { FrontmatterManager } from "./FrontmatterManager";
-import { NotificationService } from "./NotificationService";
 import { Message } from "src/Models/Message";
 import { addCommentBlock, addHorizontalRule, moveCursorToEnd } from "src/Utilities/EditorHelpers";
 
@@ -15,36 +14,18 @@ import { addCommentBlock, addHorizontalRule, moveCursorToEnd } from "src/Utiliti
  */
 export class EditorService {
   private fileService: FileService;
-  private frontmatterManager?: FrontmatterManager;
   private messageService: MessageService;
-  private templateService: TemplateService;
   private settingsService: SettingsService;
 
-  constructor(
-    private app: App,
-    fileService?: FileService,
-    messageService?: MessageService,
-    templateService?: TemplateService,
-    settingsService?: SettingsService
-  ) {
-    // Initialize services if not provided
-    this.fileService = fileService || new FileService(app);
-    this.frontmatterManager = new FrontmatterManager(app);
-    const notificationService = new NotificationService();
-    this.messageService = messageService || new MessageService(this.fileService, notificationService);
-
-    // SettingsService now handles frontmatter operations (merged from FrontmatterService)
-    if (!settingsService) {
-      throw new Error("SettingsService must be provided as it includes frontmatter operations");
-    }
+  constructor(fileService: FileService, messageService: MessageService, settingsService: SettingsService) {
+    this.fileService = fileService;
+    this.messageService = messageService;
     this.settingsService = settingsService;
-
-    this.templateService = templateService || new TemplateService(app, this.fileService, this);
   }
 
   // FileService delegations
 
-  async writeInferredTitle(file: TFile | null, title: string): Promise<void> {
+  async writeInferredTitle(file: TFile, title: string): Promise<void> {
     return this.fileService.writeInferredTitle(file, title);
   }
 
@@ -63,40 +44,14 @@ export class EditorService {
   }
 
   async clearChat(editor: Editor): Promise<void> {
-    const frontmatterContent = await this.preserveFrontmatter();
+    const frontmatterContent = this.extractFrontmatterBlock(editor.getValue());
     editor.setValue(frontmatterContent);
     this.positionCursorAfterClear(editor, frontmatterContent);
   }
 
-  private async preserveFrontmatter(): Promise<string> {
-    if (!this.app || !this.frontmatterManager) {
-      return "";
-    }
-
-    const activeView = this.app.workspace.getActiveViewOfType(MarkdownView);
-    if (!activeView?.file) {
-      return "";
-    }
-
-    try {
-      const frontmatter = await this.frontmatterManager.readFrontmatter(activeView.file);
-      if (!frontmatter || Object.keys(frontmatter).length === 0) {
-        return "";
-      }
-
-      return this.formatFrontmatter(frontmatter);
-    } catch (error) {
-      console.error("[EditorService] Error reading frontmatter:", error);
-      return "";
-    }
-  }
-
-  private formatFrontmatter(frontmatter: Record<string, unknown>): string {
-    const entries = Object.entries(frontmatter)
-      .filter(([key]) => key !== "position")
-      .map(([key, value]) => (typeof value === "string" ? `${key}: "${value}"` : `${key}: ${value}`));
-
-    return entries.length > 0 ? `---\n${entries.join("\n")}\n---\n\n` : "";
+  private extractFrontmatterBlock(content: string): string {
+    const match = content.match(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n)?/);
+    return match ? `${match[0].trimEnd()}\n\n` : "";
   }
 
   private positionCursorAfterClear(editor: Editor, content: string): void {
@@ -127,37 +82,22 @@ export class EditorService {
     return this.messageService.getMessagesFromEditor(editor, settings);
   }
 
-  // TemplateService delegations
-
-  async createNewChatFromTemplate(settings: ChatGPT_MDSettings, fileName: string): Promise<void> {
-    return this.templateService.createNewChatFromTemplate(settings, fileName);
-  }
-
-  async createNewChatWithHighlightedText(editor: Editor, settings: ChatGPT_MDSettings): Promise<void> {
-    return this.templateService.createNewChatWithHighlightedText(editor, settings);
-  }
-
   // FrontmatterService delegations
 
-  async getFrontmatter(view: MarkdownView, settings: ChatGPT_MDSettings, app: App): Promise<MergedFrontmatterConfig> {
-    return await this.settingsService.getFrontmatter(view);
+  async getFrontmatter(view: MarkdownView): Promise<MergedFrontmatterConfig> {
+    return this.settingsService.getFrontmatter(view);
   }
 
   // ResponseProcessingService delegations
 
-  processResponse(
-    editor: Editor,
-    response: { fullString: string; mode: string },
-    settings: ChatGPT_MDSettings,
-    targetFile?: TFile | null
-  ): void {
-    this.messageService.processResponse(editor, response, settings, this.app, targetFile);
+  processResponse(target: ChatTarget, response: AiResponse, settings: ChatGPT_MDSettings): Promise<void> {
+    return this.messageService.processResponse(target, response, settings);
   }
 
   /**
    * Set the model in the front matter of the active file
    */
   async setModel(editor: Editor, modelName: string): Promise<void> {
-    await this.settingsService.updateFrontmatterField(editor, "model", modelName);
+    await this.settingsService.updateFrontmatterField("model", modelName);
   }
 }

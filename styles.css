@@ -49,6 +49,88 @@
   gap: 8px;
 }
 
+.chatgpt-md-tool-request-intro {
+  margin-bottom: 8px;
+  font-size: 0.95em;
+  line-height: 1.5;
+}
+
+.chatgpt-md-tool-request-note {
+  margin-bottom: 16px;
+  font-size: 0.9em;
+  opacity: 0.7;
+}
+
+.chatgpt-md-tool-query-label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+.chatgpt-md-tool-query {
+  width: 100%;
+  min-height: 80px;
+  padding: 8px;
+  margin-bottom: 16px;
+  resize: vertical;
+  color: var(--text-normal);
+  font-family: var(--font-interface);
+  font-size: 0.95em;
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 4px;
+}
+
+.chatgpt-md-selection-label {
+  margin: 8px 0;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+.chatgpt-md-selection-list {
+  margin-bottom: 12px;
+}
+
+.chatgpt-md-selection-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  margin-bottom: 8px;
+  border-radius: 4px;
+  background: var(--background-secondary);
+}
+
+.chatgpt-md-selection-item > input {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.chatgpt-md-selection-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.chatgpt-md-selection-title {
+  font-size: 0.95em;
+  font-weight: 500;
+}
+
+.chatgpt-md-selection-url {
+  font-size: 0.8em;
+  opacity: 0.6;
+}
+
+.chatgpt-md-selection-snippet {
+  font-size: 0.85em;
+  line-height: 1.3;
+  opacity: 0.7;
+}
+
 /* Model suggestion tool badge */
 .ai-model-tool-badge {
   background-color: var(--interactive-accent, #7b6cd9);
@@ -61,4 +143,275 @@
   white-space: nowrap;
   display: inline-block;
   line-height: 1.4;
+}
+
+/* Spinner animation for CreateAgentModal (loaded from styles.css per Obsidian guidelines) */
+@keyframes chatgpt-md-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Settings tab: provider collapsibles */
+.chatgpt-md-settings-provider-note {
+  margin-top: -10px;
+  margin-bottom: 15px;
+}
+
+.chatgpt-md-collapsible-group {
+  margin-bottom: 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 5px;
+  padding: 0;
+}
+
+.chatgpt-md-collapsible-group > summary {
+  padding: 10px 15px;
+  cursor: pointer;
+  font-weight: 600;
+  background-color: var(--background-secondary);
+  border-radius: 5px;
+  user-select: none;
+}
+
+.chatgpt-md-collapsible-content {
+  padding: 10px 15px;
+}
+
+/* Settings tab: inputs */
+.chatgpt-md-setting-input {
+  width: 300px;
+}
+
+.chatgpt-md-textarea-large {
+  height: 260px;
+  min-height: 260px;
+}
+
+.chatgpt-md-textarea-medium {
+  height: 200px;
+  min-height: 200px;
+}
+
+/* Confirmation modal */
+.chatgpt-md-confirmation-body {
+  margin-bottom: 12px;
+}
+
+.chatgpt-md-confirmation-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Approval modals (shared by tool, search results, and web search approval) */
+.chatgpt-md-modal-header {
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+.chatgpt-md-modal-description {
+  margin-bottom: 12px;
+  opacity: 0.7;
+}
+
+.chatgpt-md-modal-button-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.chatgpt-md-modal-action-row {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+.chatgpt-md-modal-note {
+  padding: 12px;
+  background-color: var(--background-secondary);
+  border-radius: 6px;
+  font-size: 0.9em;
+  line-height: 1.4;
+  opacity: 0.85;
+  margin-top: 12px;
+  margin-bottom: 12px;
+}
+
+.chatgpt-md-modal-btn-secondary {
+  padding: 8px 16px;
+  border-radius: 4px;
+  border: 1px solid var(--background-modifier-border);
+  background-color: transparent;
+  cursor: pointer;
+}
+
+.chatgpt-md-modal-btn-equal {
+  flex: 1;
+  padding: 6px 12px;
+  font-size: 0.9em;
+}
+
+.chatgpt-md-modal-btn-approve {
+  padding: 8px 16px;
+  border-radius: 4px;
+  border: none;
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent);
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.chatgpt-md-modal-btn-approve:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Selectable file/result lists inside approval modals */
+.chatgpt-md-selection-label {
+  margin-top: 8px;
+  margin-bottom: 8px;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+.chatgpt-md-selection-label-spaced {
+  margin-top: 16px;
+  margin-bottom: 8px;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+.chatgpt-md-selection-list {
+  margin-bottom: 12px;
+}
+
+.chatgpt-md-selection-item {
+  display: flex;
+  align-items: center;
+  padding: 8px;
+  margin-bottom: 4px;
+  border-radius: 4px;
+  background-color: var(--background-secondary);
+}
+
+.chatgpt-md-selection-item > input[type="checkbox"] {
+  margin-right: 8px;
+}
+
+.chatgpt-md-selection-item > label {
+  flex: 1;
+  cursor: pointer;
+}
+
+.chatgpt-md-selection-name {
+  font-weight: 500;
+  font-size: 0.95em;
+}
+
+.chatgpt-md-selection-path {
+  font-size: 0.85em;
+  opacity: 0.6;
+  margin-top: 2px;
+}
+
+/* Create agent modal */
+.chatgpt-md-mode-description {
+  color: var(--text-muted);
+  margin-bottom: 16px;
+}
+
+.chatgpt-md-mode-cards {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.chatgpt-md-mode-card {
+  flex: 1;
+  padding: 20px;
+  border-radius: 8px;
+  border: 1px solid var(--background-modifier-border);
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.chatgpt-md-mode-card:hover {
+  border-color: var(--interactive-accent);
+  background-color: var(--background-modifier-hover);
+}
+
+.chatgpt-md-mode-card h3 {
+  margin: 0 0 8px 0;
+}
+
+.chatgpt-md-mode-card p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85em;
+}
+
+.chatgpt-md-model-suggestions-box {
+  max-height: 150px;
+  overflow-y: auto;
+  margin-top: -10px;
+  margin-bottom: 10px;
+}
+
+.chatgpt-md-model-suggestion-item {
+  padding: 4px 8px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.chatgpt-md-model-suggestion-item:hover {
+  background-color: var(--background-modifier-hover);
+}
+
+.chatgpt-md-wizard-idea {
+  width: 100%;
+  height: 150px;
+}
+
+.chatgpt-md-agent-message {
+  width: 100%;
+  height: 200px;
+}
+
+.chatgpt-md-loading-container {
+  text-align: center;
+  padding: 40px 0;
+}
+
+.chatgpt-md-spinner {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--background-modifier-border);
+  border-top: 3px solid var(--interactive-accent);
+  border-radius: 50%;
+  animation: chatgpt-md-spin 1s linear infinite;
+}
+
+.chatgpt-md-loading-desc {
+  color: var(--text-muted);
+  margin-top: 16px;
+}
+
+.chatgpt-md-temp-display {
+  margin-left: 8px;
+  font-family: monospace;
+}
+
+.chatgpt-md-setting-slider {
+  width: 250px;
+}
+
+/* Model suggest modal */
+.ai-model-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }

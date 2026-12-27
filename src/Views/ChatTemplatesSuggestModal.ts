@@ -1,6 +1,7 @@
 import { App, normalizePath, Notice, SuggestModal, TFile, TFolder } from "obsidian";
 
 import { ChatGPT_MDSettings } from "src/Models/Config";
+import { Logger } from "src/Utilities/Logger";
 
 interface ChatTemplate {
   title: string;
@@ -18,9 +19,20 @@ export class ChatTemplatesSuggestModal extends SuggestModal<ChatTemplate> {
   }
 
   getFilesInChatFolder(): TFile[] {
-    const folder = this.app.vault.getAbstractFileByPath(this.settings.chatTemplateFolder) as TFolder;
-    if (folder != null) {
-      return folder.children as TFile[];
+    const folder = this.app.vault.getAbstractFileByPath(this.settings.chatTemplateFolder);
+    if (folder instanceof TFolder) {
+      const files: TFile[] = [];
+      const collect = (current: TFolder) => {
+        for (const child of current.children) {
+          if (child instanceof TFile) {
+            files.push(child);
+          } else if (child instanceof TFolder) {
+            collect(child);
+          }
+        }
+      };
+      collect(folder);
+      return files;
     } else {
       new Notice(`Error getting folder: ${this.settings.chatTemplateFolder}`);
       throw new Error(`Error getting folder: ${this.settings.chatTemplateFolder}`);
@@ -57,11 +69,15 @@ export class ChatTemplatesSuggestModal extends SuggestModal<ChatTemplate> {
 
   // Renders each suggestion item.
   renderSuggestion(template: ChatTemplate, el: HTMLElement) {
-    el.createEl("div", { text: template.title });
+    el.createDiv({ text: template.title });
   }
 
   // Perform action on the selected suggestion.
-  async onChooseSuggestion(template: ChatTemplate, evt: MouseEvent | KeyboardEvent) {
+  onChooseSuggestion(template: ChatTemplate, _evt: MouseEvent | KeyboardEvent): void {
+    void this.createChatFromTemplate(template);
+  }
+
+  private async createChatFromTemplate(template: ChatTemplate): Promise<void> {
     new Notice(`Selected ${template.title}`);
     const templateText = await this.app.vault.read(template.file);
 
@@ -88,7 +104,7 @@ export class ChatTemplatesSuggestModal extends SuggestModal<ChatTemplate> {
       // open new file
       await this.app.workspace.openLinkText(file.basename, "", true);
     } catch (error) {
-      console.error(error);
+      Logger.error("[ChatGPT MD] Error creating chat from selected template", { error });
     }
   }
 }

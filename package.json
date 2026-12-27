@@ -1,19 +1,34 @@
 {
   "name": "chatgpt-md",
-  "version": "3.1.0",
-  "description": "A seamless integration of openAIs GPT LLMs and Ollama into Obsidian.",
+  "version": "3.3.2",
+  "description": "Chat with cloud and local AI providers directly in your notes.",
   "main": "main.js",
   "type": "module",
   "private": true,
+  "license": "MIT",
+  "author": "Deniz Okcu (created by Bram Adams)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bramses/chatgpt-md.git"
+  },
+  "homepage": "https://github.com/bramses/chatgpt-md#readme",
+  "bugs": {
+    "url": "https://github.com/bramses/chatgpt-md/issues"
+  },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "node esbuild.config.mjs",
-    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
-    "build:analyze": "tsc -noEmit -skipLibCheck && ANALYZE=true node esbuild.config.mjs production",
-    "build:size": "yarn build && du -h main.js",
+    "typecheck": "tsc --noEmit --skipLibCheck",
+    "build": "npm run typecheck && node esbuild.config.mjs production",
+    "build:analyze": "npm run typecheck && ANALYZE=true node esbuild.config.mjs production",
+    "build:size": "npm run build && du -h main.js",
     "analyze": "node scripts/analyze-bundle.mjs",
-    "build:full-analysis": "yarn build && yarn analyze",
+    "build:full-analysis": "npm run build && npm run analyze",
     "lint": "eslint src --ext .ts",
     "lint:fix": "eslint src --ext .ts --fix",
+    "format:check": "prettier --check 'src/**/*.ts'",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
     "test:coverage": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
@@ -21,35 +36,42 @@
     "version": "node version-bump.mjs && git add manifest.json versions.json",
     "update-version": "node update-version.mjs"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "obsidian",
+    "ai",
+    "llm",
+    "openai",
+    "anthropic",
+    "ollama"
+  ],
   "dependencies": {
-    "@ai-sdk/anthropic": "^3.0.41",
-    "@ai-sdk/google": "^3.0.24",
-    "@ai-sdk/openai": "^3.0.26",
-    "@ai-sdk/openai-compatible": "^2.0.28",
-    "@openrouter/ai-sdk-provider": "^2.2.3",
-    "ai": "6.0.79",
-    "zod": "4.3.6"
+    "@ai-sdk/anthropic": "^4.0.115",
+    "@ai-sdk/google": "^4.0.133",
+    "@ai-sdk/openai": "^4.0.130",
+    "@ai-sdk/openai-compatible": "^3.0.100",
+    "@openrouter/ai-sdk-provider": "^3.1.0",
+    "ai": "7.1.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@codemirror/state": "6.5.0",
-    "@codemirror/view": "6.38.6",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.13",
     "@types/jest": "^30.0.0",
-    "@types/node": "^25.2.3",
-    "@typescript-eslint/eslint-plugin": "^8.55.0",
-    "@typescript-eslint/parser": "^8.55.0",
-    "builtin-modules": "5.0.0",
-    "esbuild": "0.27.3",
-    "eslint": "^9.39.2",
+    "@types/node": "^26.6.11",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
+    "@typescript-eslint/parser": "^8.74.0",
+    "esbuild": "0.28.2",
+    "eslint": "^10.16.0",
+    "eslint-plugin-obsidianmd": "^0.6.0",
     "husky": "^9.1.7",
-    "jest": "^30.2.0",
-    "lint-staged": "^16.2.7",
-    "obsidian": "latest",
-    "prettier": "^3.8.1",
-    "ts-jest": "^29.4.6",
-    "tslib": "2.8.1",
-    "typescript": "5.9.3"
+    "jest": "^30.5.2",
+    "lint-staged": "^17.6.3",
+    "obsidian": "1.16.0",
+    "prettier": "^3.10.2",
+    "ts-jest": "^29.4.15",
+    "tslib": "2.9.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0"
   },
   "lint-staged": {
     "src/**/*.ts": [
