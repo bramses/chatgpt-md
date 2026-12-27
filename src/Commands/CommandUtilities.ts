@@ -1,4 +1,5 @@
-import { Notice } from "obsidian";
+import { App, Editor, MarkdownView, Notice } from "obsidian";
+import { ChatTarget, ChatTargetError } from "src/Services/ChatTarget";
 import { isValidApiKey } from "src/Services/ApiAuthService";
 import { ChatGPT_MDSettings } from "src/Models/Config";
 import { IAiApiService } from "src/Types/AiTypes";
@@ -6,6 +7,30 @@ import { FETCH_MODELS_TIMEOUT_MS } from "src/Constants";
 import { getApiUrlsFromFrontmatter } from "src/Utilities/FrontmatterHelpers";
 import { getProviderDefinitions, getProviderUrl } from "src/Services/Providers/ProviderRegistry";
 import { Logger } from "src/Utilities/Logger";
+
+/** Capture the file before frontmatter resolution or a host approval can yield. */
+export async function withChatTarget(
+  app: App,
+  editor: Editor,
+  view: MarkdownView,
+  run: (target: ChatTarget) => Promise<void>
+): Promise<void> {
+  if (!view.file) {
+    new Notice("Open a note first. Nothing was sent.");
+    return;
+  }
+
+  const target = new ChatTarget(app, view, editor, view.file);
+  try {
+    target.requireEditor();
+    await run(target);
+  } catch (error) {
+    if (!(error instanceof ChatTargetError)) throw error;
+    new Notice(error.message);
+  } finally {
+    target.dispose();
+  }
+}
 
 /**
  * Get the API URLs for all AI services based on frontmatter

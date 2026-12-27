@@ -2,7 +2,8 @@ import { Editor, MarkdownView, Notice } from "obsidian";
 import { ServiceContainer } from "src/core/ServiceContainer";
 import { AI_SERVICE_OPENROUTER, INFER_TITLE_COMMAND_ID, NOTICE_DURATION_LONG_MS, PLUGIN_PREFIX } from "src/Constants";
 import { describeRequestUrl, getProviderLabel, getRequestProviderIds } from "src/Utilities/HostTrust";
-import { getAiApiUrls } from "./CommandUtilities";
+import { getAiApiUrls, withChatTarget } from "./CommandUtilities";
+import type { ChatTarget } from "src/Services/ChatTarget";
 import { CommandMetadata, EditorViewCommandHandler, StatusBarManager } from "./CommandHandler";
 import { AbortableAiService } from "./StopStreamingHandler";
 
@@ -23,11 +24,16 @@ export class InferTitleHandler implements EditorViewCommandHandler {
   }
 
   async execute(editor: Editor, view: MarkdownView): Promise<void> {
+    return withChatTarget(this.services.app, editor, view, (target) => this.inferTitle(target, view));
+  }
+
+  private async inferTitle(target: ChatTarget, view: MarkdownView): Promise<void> {
     const { editorService, settingsService, apiAuthService } = this.services;
     const settings = settingsService.getSettings();
 
     // Get frontmatter
     const frontmatter = await editorService.getFrontmatter(view);
+    target.requireEditor();
     const aiService = this.services.aiProviderService();
 
     // Ensure model is set
@@ -52,7 +58,8 @@ export class InferTitleHandler implements EditorViewCommandHandler {
         return;
       }
 
-      const { messages } = await editorService.getMessagesFromEditor(editor, settings);
+      const { messages } = await editorService.getMessagesFromEditor(target.requireEditor(), settings);
+      target.requireEditor();
       const settingsWithApiKey = {
         ...settings,
         ...frontmatter,
@@ -60,7 +67,7 @@ export class InferTitleHandler implements EditorViewCommandHandler {
         url: requestUrl,
       };
 
-      await aiService.inferTitle(view, settingsWithApiKey, messages, editorService);
+      await aiService.inferTitle(target, settingsWithApiKey, messages, editorService);
     } finally {
       this.stopStreamingHandler.clearCurrentAiService(aiService);
       this.statusBarManager.clear();

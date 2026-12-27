@@ -160,6 +160,8 @@ OpenAI search-preview models such as `openai@gpt-4o-mini-search-preview` are sup
 | **Clear Chat** | Start fresh, keep settings |
 | **Stop Streaming** | Cancel a long response |
 
+If you change notes in the same tab before Chat or Infer Title sends a request, the command stops. Once Chat has sent the request, the reply stays with the original note. If you close that tab or open another note in it, the rest of the reply goes to the end of the original note, even with **Generate at cursor** enabled. You can work in a separate pane to keep the original insertion point.
+
 ---
 
 ## ⚙️ Settings

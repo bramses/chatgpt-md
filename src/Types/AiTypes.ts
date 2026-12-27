@@ -1,10 +1,11 @@
-import { Editor, MarkdownView } from "obsidian";
+import type { TFile } from "obsidian";
+import type { ChatTarget } from "src/Services/ChatTarget";
 import { ChatGPT_MDSettings } from "src/Models/Config";
 import { Message } from "src/Models/Message";
 import { ToolExecutionResult } from "src/Models/Tool";
 
 export interface TitleWriter {
-  writeInferredTitle(view: MarkdownView, title: string): Promise<void>;
+  writeInferredTitle(file: TFile, title: string): Promise<void>;
 }
 
 export interface ToolRequestService {
@@ -26,15 +27,15 @@ export interface IAiApiService {
     options: Record<string, unknown>,
     headingPrefix: string,
     url: string,
-    editor?: Editor,
+    target?: ChatTarget,
     setAtCursor?: boolean,
     apiKey?: string,
     settings?: ChatGPT_MDSettings,
     toolService?: ToolRequestService
-  ): Promise<{ fullString: string; mode: string; wasAborted?: boolean }>;
+  ): Promise<AiResponse>;
 
   inferTitle(
-    view: MarkdownView,
+    target: ChatTarget,
     settings: ChatGPT_MDSettings,
     messages: string[],
     editorService: TitleWriter
@@ -48,8 +49,12 @@ export interface IAiApiService {
   ): Promise<string[]>;
 }
 
-export type StreamingResponse = {
+export interface AiResponse {
   fullString: string;
-  mode: "streaming";
+  mode: string;
+  model?: string;
   wasAborted?: boolean;
-};
+  failed?: boolean;
+}
+
+export type StreamingResponse = AiResponse & { mode: "streaming" };

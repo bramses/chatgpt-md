@@ -1,28 +1,130 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
+import type { Editor } from "obsidian";
+import { createChatWorkspace } from "src/__mocks__/chatWorkspace";
+import { ChatTarget, ChatTargetError } from "./ChatTarget";
 import { StreamingHandler } from "./StreamingHandler";
 
-/** Minimal Editor mock that satisfies StreamingHandler + flushBufferedText */
-function createMockEditor(): any {
-  return {
-    replaceRange: jest.fn(),
-    replaceSelection: jest.fn(),
-    setCursor: jest.fn(),
-    posToOffset: jest.fn((pos: { line: number; ch: number }) => pos.line * 100 + pos.ch),
-    offsetToPos: jest.fn((offset: number) => ({
-      line: Math.floor(offset / 100),
-      ch: offset % 100,
-    })),
-  };
-}
-
 describe("StreamingHandler", () => {
-  let editor: any;
+  let notes: ReturnType<typeof createChatWorkspace>;
+  let editor: Editor;
+  let target: ChatTarget;
   let handler: StreamingHandler;
 
   beforeEach(() => {
-    editor = createMockEditor();
-    handler = new StreamingHandler(editor, { line: 0, ch: 0 });
+    notes = createChatWorkspace();
+    editor = notes.editor;
+    target = new ChatTarget(notes.app, notes.view, editor, notes.targetFile);
+    handler = new StreamingHandler(target, { line: 0, ch: 0 });
+  });
+
+  afterEach(() => target.dispose());
+
+  // Adapted from the three note-switch regression cases in #206.
+  describe("note-switch redirection", () => {
+    it("writes to the editor while it still shows the original note", () => {
+      handler.appendText("hello world\n");
+      handler.flush();
+
+      expect(editor.replaceRange).toHaveBeenCalledWith("hello world\n", { line: 0, ch: 0 });
+      expect(notes.vault.process).not.toHaveBeenCalled();
+      expect(target.currentEditor()).toBe(editor);
+    });
+
+    it("redirects writes to the original file when the editor navigated away", async () => {
+      // A detached editor must also be detected without a file-open event.
+      notes.view.file = notes.other as never;
+      handler.appendText("hello world\n");
+      handler.flush();
+      await target.finishWrites();
+
+      expect(editor.replaceRange).not.toHaveBeenCalled();
+      expect(notes.vault.process).toHaveBeenCalledWith(notes.file, expect.any(Function));
+      expect(target.currentEditor()).toBeNull();
+      expect(notes.other.content).toBe("Unrelated note");
+    });
+
+    it("stays redirected after returning to the original note", async () => {
+      handler.appendText("line 1\n");
+      handler.flush();
+      expect(editor.replaceRange).toHaveBeenCalledTimes(1);
+
+      notes.open(notes.other);
+      handler.appendText("line 2\n");
+      handler.flush();
+      notes.open(notes.file);
+      handler.appendText("line 3\n");
+      handler.flush();
+      await target.finishWrites();
+
+      expect(editor.replaceRange).toHaveBeenCalledTimes(1);
+      expect(notes.vault.process).toHaveBeenCalledTimes(2);
+      expect(notes.file.content).toBe("line 1\nQuestionline 2\nline 3\n");
+    });
+
+    it("queues a partial line behind a slow flush after a round trip between ticks", async () => {
+      notes.open(notes.other);
+      notes.open(notes.file);
+      const gate = Promise.withResolvers<void>();
+      notes.vault.process.mockImplementationOnce(async (file, update) => {
+        await gate.promise;
+        file.content = update(file.content);
+        return file.content;
+      });
+      handler.appendText("first\nlast");
+      handler.flush();
+      handler.stopBuffering();
+      await Promise.resolve();
+      expect(notes.vault.process).toHaveBeenCalledTimes(1);
+      gate.resolve();
+      await target.finishWrites();
+      expect(notes.file.content).toBe("Questionfirst\nlast");
+      expect(editor.setCursor).not.toHaveBeenCalled();
+    });
+
+    it("stops after the first failed file write and surfaces it to the caller", async () => {
+      notes.open(notes.other);
+      notes.vault.process.mockRejectedValueOnce(new Error("disk full"));
+      handler.appendText("first\nlast");
+      handler.flush();
+      handler.stopBuffering();
+      await expect(target.finishWrites()).rejects.toThrow(ChatTargetError);
+      expect(target.abortController.signal.aborted).toBe(true);
+      expect(notes.vault.process).toHaveBeenCalledTimes(1);
+      expect(editor.replaceRange).not.toHaveBeenCalled();
+    });
+
+    it("does not write to a file recreated at the original path", async () => {
+      notes.vault.getFileByPath.mockReturnValue({ ...notes.file });
+      handler.appendText("lost target");
+      handler.stopBuffering();
+      await expect(target.finishWrites()).rejects.toThrow(ChatTargetError);
+      expect(notes.vault.process).not.toHaveBeenCalled();
+      expect(editor.replaceRange).not.toHaveBeenCalled();
+    });
+
+    it("rechecks file identity when a delayed vault operation reads a replacement", async () => {
+      notes.open(notes.other);
+      const replacement = { ...notes.file, content: "new file" };
+      notes.vault.process.mockImplementationOnce(async (_file, update) => {
+        notes.vault.getFileByPath.mockReturnValue(replacement);
+        replacement.content = update(replacement.content);
+        return replacement.content;
+      });
+      handler.appendText("old reply");
+      handler.stopBuffering();
+      await expect(target.finishWrites()).rejects.toThrow(ChatTargetError);
+      expect(replacement.content).toBe("new file");
+    });
+
+    it("reports editor failures without retrying a possibly partial insert in the vault", async () => {
+      jest.mocked(editor.replaceRange).mockImplementationOnce(() => {
+        throw new Error("editor detached");
+      });
+      handler.appendText("partial");
+      handler.stopBuffering();
+      await expect(target.finishWrites()).rejects.toThrow(ChatTargetError);
+      expect(notes.vault.process).not.toHaveBeenCalled();
+    });
   });
 
   describe("flush", () => {
