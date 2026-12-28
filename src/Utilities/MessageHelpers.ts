@@ -28,14 +28,14 @@ export function removeCommentBlocks(message: string): string {
  */
 export function findLinksInMessage(message: string): { link: string; title: string }[] {
   const regexes = [
-    { regex: WIKI_LINKS_REGEX, fullMatchIndex: 0, titleIndex: 1 },
-    { regex: MARKDOWN_LINKS_REGEX, fullMatchIndex: 0, titleIndex: 2 },
+    { regex: WIKI_LINKS_REGEX, fullMatchIndex: 0, titleIndex: 1, stripMdExtension: false },
+    { regex: MARKDOWN_LINKS_REGEX, fullMatchIndex: 0, titleIndex: 2, stripMdExtension: true },
   ];
 
   const links: { link: string; title: string }[] = [];
   const seenTitles = new Set<string>();
 
-  for (const { regex, fullMatchIndex, titleIndex } of regexes) {
+  for (const { regex, fullMatchIndex, titleIndex, stripMdExtension } of regexes) {
     for (const match of message.matchAll(regex)) {
       const fullLink = match[fullMatchIndex];
       let linkTitle = match[titleIndex];
@@ -43,6 +43,11 @@ export function findLinksInMessage(message: string): { link: string; title: stri
       // For wiki links with aliases ([[file|alias]]), extract only the filename
       if (linkTitle && linkTitle.includes("|")) {
         linkTitle = linkTitle.split("|")[0].trim();
+      }
+
+      // Markdown links include the .md extension, but Obsidian link resolution expects an extensionless path
+      if (linkTitle && stripMdExtension) {
+        linkTitle = linkTitle.replace(/\.md$/i, "");
       }
 
       // Skip URLs that start with http:// or https://
