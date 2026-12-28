@@ -49,6 +49,11 @@ export class ProviderRuntime {
 
   createLanguageModel(apiKey: string | undefined, config: AiProviderConfig): LanguageModel {
     if (!config.model) throw new Error("No model specified. Please select a model or set it in frontmatter.");
+    // Bare model IDs can still use a keyless local endpoint through the OpenAI adapter.
+    const providerDefinition = getProviderDefinition(this.adapter.type);
+    if (providerDefinition.requiresModelPrefix && providerDefinition.requiresApiKey && !apiKey?.trim()) {
+      throw new Error(`${this.adapter.displayName} API key is missing. Please add it in settings.`);
+    }
     this.ensureProvider(apiKey, config.url);
 
     const modelName = this.adapter.extractModelName(config.model);
