@@ -514,11 +514,13 @@ const SETTINGS_SCHEMA: SettingDefinition[] = [
   {
     id: "webSearchProvider",
     name: "Alternative Search Provider",
-    description: "Use a custom search API endpoint instead of Brave Search",
+    description:
+      "Choose Brave, a custom endpoint, Parallel or Keenable. Parallel and Keenable work without a key. Rate limits apply.",
     type: "dropdown",
     options: {
       brave: "Brave Search (Default)",
       custom: "Custom API Endpoint",
+      parallel: "Parallel (keyless)",
       keenable: "Keenable",
     },
     group: "Tool Calling",

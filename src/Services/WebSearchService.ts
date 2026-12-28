@@ -1,7 +1,9 @@
 import { requestUrl } from "obsidian";
 import { NotificationService } from "./NotificationService";
 import { WebSearchResult } from "src/Models/Tool";
+import { isWebResultUrl } from "src/Utilities/isWebResultUrl";
 
+import { searchParallel } from "./ParallelSearch";
 import { Logger } from "src/Utilities/Logger";
 /**
  * Maximum number of web search results to return
@@ -19,6 +21,7 @@ const KEENABLE_APP_TITLE = "chatgpt-md";
  * Handles external web search integration for AI tools:
  * - Brave Search API (free tier: 1,000 queries/month)
  * - Custom search endpoints
+ * - Parallel Unified MCP (keyless)
  * - Keenable Search API (keyless public tier, optional API key)
  *
  * Features:
@@ -139,14 +142,15 @@ export class WebSearchService {
 
       const data: unknown = response.json;
       return this.getResultRecords(data, "results")
+        .filter((result) => isWebResultUrl(result.url))
         .slice(0, limit)
         .map((result) => ({
           title: this.stringValue(result.title) || "Untitled",
           url: this.stringValue(result.url),
           snippet: this.stringValue(result.snippet),
         }));
-    } catch (error) {
-      Logger.error("[ChatGPT MD] Keenable search error", { error });
+    } catch {
+      // A transport error can include the approved query or authentication details.
       this.notificationService.showWarning("Keenable web search failed. Check your connection or API key.");
       return [];
     }
@@ -179,9 +183,10 @@ export class WebSearchService {
   /**
    * Main search method that routes to the appropriate provider
    *
-   * Supports three providers:
+   * Supported providers:
    * - "brave": Official Brave Search API
    * - "custom": User-defined endpoint
+   * - "parallel": Keyless Unified MCP
    * - "keenable": Keenable Search API (keyless, or keyed with an optional Keenable API key)
    *
    * @param args - Search parameters (query, limit)
@@ -192,16 +197,26 @@ export class WebSearchService {
    */
   async searchWeb(
     args: { query: string; limit?: number },
-    provider: "brave" | "custom" | "keenable",
+    provider: "brave" | "custom" | "parallel" | "keenable",
     apiKey?: string,
     customUrl?: string
   ): Promise<WebSearchResult[]> {
     const { query, limit = 5 } = args;
     const maxLimit = Math.min(limit, MAX_WEB_RESULTS); // Cap at MAX_WEB_RESULTS
 
-    Logger.debug(`[ChatGPT MD] Web search: "${query}" using ${provider}`);
+    Logger.debug("[ChatGPT MD] Web search", { provider });
 
     switch (provider) {
+      case "parallel":
+        try {
+          return await searchParallel(query, maxLimit);
+        } catch {
+          this.notificationService.showWarning(
+            "Parallel web search failed. Try again later or choose another provider."
+          );
+          return [];
+        }
+
       case "brave":
         if (!apiKey) {
           this.notificationService.showWarning("Brave Search requires an API key. Please configure in settings.");

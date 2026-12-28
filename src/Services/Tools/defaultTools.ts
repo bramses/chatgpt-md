@@ -92,13 +92,11 @@ function createWebSearchTool({
     inputSchema,
     execute: async (args: Record<string, unknown>) => {
       const { query, limit } = inputSchema.parse(args);
-      return await webSearchService.searchWeb(
-        { query, limit },
-        settings.webSearchProvider,
-        // Keenable uses its own optional key; the Brave/custom key is never resolved or sent for it.
-        settings.webSearchProvider === "keenable" ? resolveKeenableSearchCredential() : resolveWebSearchCredential(),
-        settings.webSearchApiUrl
-      );
+      const provider = settings.webSearchProvider;
+      let apiKey: string | undefined;
+      if (provider === "keenable") apiKey = resolveKeenableSearchCredential();
+      else if (provider === "brave" || provider === "custom") apiKey = resolveWebSearchCredential();
+      return await webSearchService.searchWeb({ query, limit }, provider, apiKey, settings.webSearchApiUrl);
     },
   };
 }

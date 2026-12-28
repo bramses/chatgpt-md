@@ -229,8 +229,8 @@ export interface ServiceUrlSettings {
  * Web search settings
  */
 export interface WebSearchSettings {
-  /** Search provider ('brave' | 'custom' | 'keenable') */
-  webSearchProvider: "brave" | "custom" | "keenable";
+  /** Search provider ('brave' | 'custom' | 'parallel' | 'keenable') */
+  webSearchProvider: "brave" | "custom" | "parallel" | "keenable";
   /** API key for providers that require it */
   webSearchApiKey?: string;
   /** Opaque Obsidian SecretStorage reference for web search. */

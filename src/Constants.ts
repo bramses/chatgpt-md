@@ -1,6 +1,9 @@
+import manifest from "../manifest.json" with { type: "json" };
+
 // Plugin name constant
 export const PLUGIN_NAME = "ChatGPT MD";
 export const PLUGIN_PREFIX = `[${PLUGIN_NAME}]`;
+export const PLUGIN_VERSION = manifest.version;
 
 // AI service identifiers
 export const AI_SERVICE_OLLAMA = "ollama" as const;
