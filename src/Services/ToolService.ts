@@ -79,6 +79,7 @@ export class ToolService {
       vaultSearchService: this.vaultSearchService,
       webSearchService: this.webSearchService,
       resolveWebSearchCredential: () => this.apiAuthService.resolveWebSearchCredential(this.settingsService),
+      resolveKeenableSearchCredential: () => this.apiAuthService.resolveKeenableSearchCredential(this.settingsService),
     }).forEach((toolDefinition, name) => this.registerTool(name, toolDefinition));
   }
 
@@ -103,6 +104,9 @@ export class ToolService {
     }
     if (settings.webSearchProvider === "custom") {
       return !!settings.webSearchApiUrl && settings.webSearchApiUrl.trim().length > 0;
+    }
+    if (settings.webSearchProvider === "keenable") {
+      return true; // Keenable works without an API key
     }
     return false;
   }

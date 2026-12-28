@@ -519,7 +519,19 @@ const SETTINGS_SCHEMA: SettingDefinition[] = [
     options: {
       brave: "Brave Search (Default)",
       custom: "Custom API Endpoint",
+      keenable: "Keenable",
     },
+    group: "Tool Calling",
+  },
+  {
+    id: "keenableApiKey",
+    name: "Keenable API key (optional)",
+    description:
+      "Optional API key for Keenable search. Leave empty to use Keenable without a key (rate limits apply). " +
+      "The Brave Search key is never sent to Keenable.",
+    type: "credential",
+    secretIdSetting: "keenableApiKeySecretId",
+    placeholder: "your Keenable API key",
     group: "Tool Calling",
   },
   {

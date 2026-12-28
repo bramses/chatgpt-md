@@ -11,6 +11,7 @@ interface DefaultToolsContext {
   vaultSearchService: VaultSearchService;
   webSearchService: WebSearchService;
   resolveWebSearchCredential: () => string;
+  resolveKeenableSearchCredential: () => string;
 }
 
 export function createDefaultTools(context: DefaultToolsContext): Map<string, RegisteredTool> {
@@ -72,6 +73,7 @@ function createWebSearchTool({
   settings,
   webSearchService,
   resolveWebSearchCredential,
+  resolveKeenableSearchCredential,
 }: DefaultToolsContext): RegisteredTool {
   const inputSchema = z.object({
     query: z.string().min(1).describe("The search query to look up on the web"),
@@ -93,7 +95,8 @@ function createWebSearchTool({
       return await webSearchService.searchWeb(
         { query, limit },
         settings.webSearchProvider,
-        resolveWebSearchCredential(),
+        // Keenable uses its own optional key; the Brave/custom key is never resolved or sent for it.
+        settings.webSearchProvider === "keenable" ? resolveKeenableSearchCredential() : resolveWebSearchCredential(),
         settings.webSearchApiUrl
       );
     },

@@ -8,12 +8,18 @@ import { Logger } from "src/Utilities/Logger";
  */
 const MAX_WEB_RESULTS = 10;
 
+const KEENABLE_SEARCH_URL = "https://api.keenable.ai/v1/search";
+const KEENABLE_PUBLIC_SEARCH_URL = "https://api.keenable.ai/v1/search/public";
+/** App identifier required by Keenable's keyless public endpoint. */
+const KEENABLE_APP_TITLE = "chatgpt-md";
+
 /**
  * Web Search Service
  *
  * Handles external web search integration for AI tools:
  * - Brave Search API (free tier: 1,000 queries/month)
  * - Custom search endpoints
+ * - Keenable Search API (keyless public tier, optional API key)
  *
  * Features:
  * - Provider-specific implementations
@@ -101,6 +107,51 @@ export class WebSearchService {
     }
   }
 
+  /**
+   * Search using the Keenable Search API
+   *
+   * Works without an API key via the public endpoint (https://docs.keenable.ai).
+   * With an optional Keenable API key, the keyed endpoint is used instead.
+   *
+   * @param query - Search query string
+   * @param apiKey - Optional Keenable API key
+   * @param limit - Maximum number of results (capped at MAX_WEB_RESULTS)
+   * @returns Array of web search results
+   */
+  private async searchKeenable(query: string, apiKey: string | undefined, limit: number): Promise<WebSearchResult[]> {
+    try {
+      const key = apiKey?.trim() ?? "";
+      const headers: Record<string, string> = {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        "X-Keenable-Title": KEENABLE_APP_TITLE,
+      };
+      if (key) {
+        headers["X-API-Key"] = key;
+      }
+
+      const response = await requestUrl({
+        url: key ? KEENABLE_SEARCH_URL : KEENABLE_PUBLIC_SEARCH_URL,
+        method: "POST",
+        headers,
+        body: JSON.stringify({ query, max_results: limit }),
+      });
+
+      const data: unknown = response.json;
+      return this.getResultRecords(data, "results")
+        .slice(0, limit)
+        .map((result) => ({
+          title: this.stringValue(result.title) || "Untitled",
+          url: this.stringValue(result.url),
+          snippet: this.stringValue(result.snippet),
+        }));
+    } catch (error) {
+      Logger.error("[ChatGPT MD] Keenable search error", { error });
+      this.notificationService.showWarning("Keenable web search failed. Check your connection or API key.");
+      return [];
+    }
+  }
+
   private getBraveResults(data: unknown): WebSearchResult[] {
     if (!data || typeof data !== "object") return [];
     const web = (data as Record<string, unknown>).web;
@@ -128,9 +179,10 @@ export class WebSearchService {
   /**
    * Main search method that routes to the appropriate provider
    *
-   * Supports two providers:
+   * Supports three providers:
    * - "brave": Official Brave Search API
    * - "custom": User-defined endpoint
+   * - "keenable": Keenable Search API (keyless, or keyed with an optional Keenable API key)
    *
    * @param args - Search parameters (query, limit)
    * @param provider - Search provider to use
@@ -140,7 +192,7 @@ export class WebSearchService {
    */
   async searchWeb(
     args: { query: string; limit?: number },
-    provider: "brave" | "custom",
+    provider: "brave" | "custom" | "keenable",
     apiKey?: string,
     customUrl?: string
   ): Promise<WebSearchResult[]> {
@@ -163,6 +215,9 @@ export class WebSearchService {
           return [];
         }
         return this.searchCustom(query, customUrl, apiKey, maxLimit);
+
+      case "keenable":
+        return this.searchKeenable(query, apiKey, maxLimit);
 
       default:
         this.notificationService.showWarning("Unknown search provider. Please configure in settings.");

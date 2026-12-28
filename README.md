@@ -123,6 +123,17 @@ You: Select what to share ✓
 
 **You're always in control.** AI only sees what you approve.
 
+### Search the web with Keenable
+
+In Settings → ChatGPT MD → Tool Calling, enable tools and choose **Keenable** under
+**Alternative search provider**. Keenable works without an API key (rate limits apply); an optional
+Keenable API key can be entered in **Keenable API key (optional)**. Brave remains the default.
+See [Keenable docs](https://docs.keenable.ai).
+
+Keenable receives only the search query you approved (which you can edit before approving). Your Brave
+or custom search key is never sent to Keenable. Returned results still go through the existing
+result-selection step before anything is shared with your chat provider.
+
 ---
 
 ## 🔌 AI Providers
@@ -241,6 +252,7 @@ A: A reusable AI persona. Like having different experts on call—writing coach 
 - Chat messages and automatically expanded `[[linked notes]]` are sent to the selected provider
 - AI tools require approval before execution, and vault/web search results must be selected before sharing
 - Custom web-search endpoints receive your query and any configured bearer credential
+- Selecting Keenable sends the approved search query to Keenable, plus your optional Keenable API key when configured
 - A note's frontmatter `url` can point requests elsewhere, but a host other than your configured provider address asks for a one-time approval before anything (API key, note text, linked notes) is sent. Review or revoke approvals under **Settings → ChatGPT MD → Trusted Custom Hosts**
 - No tracking from this plugin
 
