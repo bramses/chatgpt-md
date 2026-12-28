@@ -175,12 +175,29 @@
 }
 
 .chatgpt-md-collapsible-content {
+  container-type: inline-size;
   padding: 10px 15px;
 }
 
 /* Settings tab: inputs */
 .chatgpt-md-setting-input {
   width: 300px;
+}
+
+@container (max-width: 500px) {
+  .chatgpt-md-collapsible-content .setting-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--size-4-2);
+  }
+
+  .chatgpt-md-collapsible-content .chatgpt-md-setting-input {
+    width: 100%;
+  }
+}
+
+.chatgpt-md-key-link {
+  white-space: nowrap;
 }
 
 .chatgpt-md-textarea-large {

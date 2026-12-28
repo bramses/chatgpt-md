@@ -1,3 +1,4 @@
+import { jest } from "@jest/globals";
 import { AI_SERVICES } from "src/Constants";
 import {
   createProviderAdapters,
@@ -64,6 +65,28 @@ describe("ProviderRegistry", () => {
     for (const provider of getProviderDefinitions()) {
       expect(adapters.get(provider.id)?.type).toBe(provider.id);
     }
+  });
+
+  it("discovers Xindu models with its own credential and a single version prefix", async () => {
+    const provider = getProviderDefinition("xindu");
+    const adapter = provider.createAdapter();
+    const url = getProviderUrl(DEFAULT_SETTINGS, provider);
+    expect(url).toBe("https://xindu.xyz/v1");
+    expect(provider.getFrontmatterFields(DEFAULT_SETTINGS).model).toBe("xindu@gpt-6.3-astra");
+    const request = jest.fn(async () => ({ data: [null, {}, { id: " " }, { id: "gemini-4-argon" }] }));
+
+    for (const key of [undefined, "", "  "]) {
+      await expect(adapter.fetchModels(url, key, DEFAULT_SETTINGS, request)).resolves.toEqual([]);
+    }
+    expect(request).not.toHaveBeenCalled();
+    await expect(adapter.fetchModels(url + "/", "fixture", DEFAULT_SETTINGS, request)).resolves.toEqual([
+      "xindu@gemini-4-argon",
+    ]);
+    expect(request).toHaveBeenCalledWith(
+      "https://xindu.xyz/v1/models",
+      expect.objectContaining({ Authorization: "Bearer fixture" }),
+      "xindu"
+    );
   });
 
   it("resolves configured provider URLs with defaults as fallback", () => {

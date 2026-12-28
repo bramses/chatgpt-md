@@ -75,7 +75,20 @@ it("keeps an approved keyless local URL working for a bare model", async () => {
   expect(t.requests[0]).toMatchObject({ url: url + "/responses", model: "local-chat" });
 });
 
-describe.each(["atlascloud"] as const)("%s routing", (id) => {
+it.each([
+  ["gpt-6.3-astra", "/responses"],
+  ["claude-opus-5-6", "/chat/completions"],
+  ["gemini-4-argon", "/chat/completions"],
+])("uses the same Xindu endpoint for %s chat and title generation", async (model, endpoint) => {
+  const t = setup({ model: `xindu@${model}` });
+  t.services.settingsService.updateSettings({ xinduApiKeySecretId: "xindu" });
+  await t.chat();
+  const request = { url: "https://xindu.xyz/v1" + endpoint, model, auth: "Bearer synthetic-xindu" };
+  expect(t.requests).toEqual([request, request]);
+  expect(t.file.path).toBe("Chats/Test response.md");
+});
+
+describe.each(["atlascloud", "xindu"] as const)("%s routing", (id) => {
   const { credential, defaultUrl, urlSetting } = getProviderDefinition(id);
   const model = `${id}@owner/model`;
 
@@ -92,7 +105,8 @@ describe.each(["atlascloud"] as const)("%s routing", (id) => {
     await t.chat();
     expect(t.authorize).toHaveBeenNthCalledWith(1, [id], defaultUrl);
     expect(t.authorize).toHaveBeenNthCalledWith(2, [id], defaultUrl, { prompt: false });
-    const request = { url: `${defaultUrl}/v1/chat/completions`, auth: `Bearer synthetic-${id}`, model: "owner/model" };
+    const base = id === "xindu" ? "https://xindu.xyz/v1" : "https://api.atlascloud.ai/v1";
+    const request = { url: `${base}/chat/completions`, auth: `Bearer synthetic-${id}`, model: "owner/model" };
     expect(t.requests).toEqual([request, request]);
     expect(t.file.path).toBe("Chats/Test response.md");
   });

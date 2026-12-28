@@ -22,6 +22,7 @@ const NUMERIC_RANGES: Partial<Record<keyof ChatGPT_MDSettings, { min: number; ma
   geminiDefaultTemperature: { min: 0, max: 2 },
   openrouterDefaultTemperature: { min: 0, max: 2 },
   atlascloudDefaultTemperature: { min: 0, max: 2 },
+  xinduDefaultTemperature: { min: 0, max: 2 },
   zaiDefaultTemperature: { min: 0, max: 1 },
   ollamaDefaultTemperature: { min: 0, max: 2 },
   lmstudioDefaultTemperature: { min: 0, max: 2 },
@@ -29,6 +30,7 @@ const NUMERIC_RANGES: Partial<Record<keyof ChatGPT_MDSettings, { min: number; ma
   geminiDefaultTopP: { min: 0, max: 1 },
   openrouterDefaultTopP: { min: 0, max: 1 },
   atlascloudDefaultTopP: { min: 0, max: 1 },
+  xinduDefaultTopP: { min: 0, max: 1 },
   ollamaDefaultTopP: { min: 0, max: 1 },
   lmstudioDefaultTopP: { min: 0, max: 1 },
   openaiDefaultPresencePenalty: { min: -2, max: 2 },
@@ -36,7 +38,9 @@ const NUMERIC_RANGES: Partial<Record<keyof ChatGPT_MDSettings, { min: number; ma
   openrouterDefaultPresencePenalty: { min: -2, max: 2 },
   openrouterDefaultFrequencyPenalty: { min: -2, max: 2 },
   atlascloudDefaultPresencePenalty: { min: -2, max: 2 },
+  xinduDefaultPresencePenalty: { min: -2, max: 2 },
   atlascloudDefaultFrequencyPenalty: { min: -2, max: 2 },
+  xinduDefaultFrequencyPenalty: { min: -2, max: 2 },
   lmstudioDefaultPresencePenalty: { min: -2, max: 2 },
   lmstudioDefaultFrequencyPenalty: { min: -2, max: 2 },
 };
@@ -180,6 +184,15 @@ export class ChatGPT_MDSettingsTab extends PluginSettingTab {
   createSettingElement(container: HTMLElement, schema: SettingDefinition): void {
     const setting = new Setting(container).setName(schema.name).setDesc(schema.description);
     this.populateSetting(setting, schema);
+    if (schema.apiKeyUrl) {
+      setting.descEl.appendText(" · ");
+      setting.descEl.createEl("a", {
+        text: "Get API key",
+        href: schema.apiKeyUrl,
+        cls: "external-link chatgpt-md-key-link",
+        attr: { target: "_blank", rel: "noopener noreferrer", "aria-label": `Get ${schema.name}` },
+      });
+    }
   }
 
   private populateSetting(setting: Setting, schema: SettingDefinition): void {
