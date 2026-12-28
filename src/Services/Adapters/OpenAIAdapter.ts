@@ -29,7 +29,7 @@ export class OpenAIAdapter extends BaseProviderAdapter {
 
     try {
       const headers = this.getAuthHeaders(apiKey!); // Non-null assertion: validated above
-      const response = await makeGetRequest(`${url}/v1/models`, headers, this.type);
+      const response = await makeGetRequest(this.getModelsUrl(url), headers, this.type);
       const modelIds = this.getObjectArray(response, "data")
         .map((model) => model.id)
         .filter((id): id is string => typeof id === "string" && this.isValidChatModel(id));
@@ -52,6 +52,7 @@ export class OpenAIAdapter extends BaseProviderAdapter {
       id.includes("o1") ||
       id.includes("gpt-4") ||
       id.includes("gpt-5") ||
+      id.includes("gpt-6") ||
       id.includes("gpt-3");
 
     const isExcluded =

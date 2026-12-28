@@ -88,11 +88,16 @@ export abstract class BaseProviderAdapter implements ProviderAdapter {
   }
 
   protected validateApiKey(apiKey: string | undefined): boolean {
-    if (!apiKey && this.requiresApiKey()) {
+    if (!apiKey?.trim() && this.requiresApiKey()) {
       Logger.error(`${this.displayName} API key is missing. Please add it in settings.`);
       return false;
     }
     return true;
+  }
+
+  protected getModelsUrl(url: string): string {
+    const base = url.replace(/\/+$/, "");
+    return `${base}${this.getApiPathSuffix(base)}/models`;
   }
 
   /**

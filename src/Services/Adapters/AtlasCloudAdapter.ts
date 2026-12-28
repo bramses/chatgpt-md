@@ -23,12 +23,7 @@ export class AtlasCloudAdapter extends BaseProviderAdapter {
     if (!this.validateApiKey(apiKey)) return [];
 
     try {
-      const baseUrl = url.replace(/\/+$/, "");
-      const response = await makeGetRequest(
-        `${baseUrl}${this.getApiPathSuffix(baseUrl)}/models`,
-        this.getAuthHeaders(apiKey!),
-        this.type
-      );
+      const response = await makeGetRequest(this.getModelsUrl(url), this.getAuthHeaders(apiKey!), this.type);
       return this.getObjectArray(response, "data")
         .map((model) => model.id)
         .filter((id): id is string => typeof id === "string" && id.trim().length > 0)
