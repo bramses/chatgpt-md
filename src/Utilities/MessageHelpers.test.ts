@@ -51,6 +51,19 @@ describe("findLinksInMessage", () => {
     expect(result[1].title).toBe("Note2");
   });
 
+  it("strips the .md extension from markdown link targets", () => {
+    const result = findLinksInMessage("What is the [Secret_Word](Secret_Word.md)?");
+    expect(result).toHaveLength(1);
+    expect(result[0].title).toBe("Secret_Word");
+    expect(result[0].link).toBe("[Secret_Word](Secret_Word.md)");
+  });
+
+  it("deduplicates wiki and markdown links with a .md extension", () => {
+    const result = findLinksInMessage("[[Secret_Word]] and [Secret Word](Secret_Word.md)");
+    expect(result).toHaveLength(1);
+    expect(result[0].title).toBe("Secret_Word");
+  });
+
   it("finds mixed wiki and markdown links", () => {
     const result = findLinksInMessage("See [[Wiki Link]] and [Markdown](path/to/file)");
     expect(result).toHaveLength(2);
