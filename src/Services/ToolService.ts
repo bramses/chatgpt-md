@@ -79,6 +79,7 @@ export class ToolService {
       vaultSearchService: this.vaultSearchService,
       webSearchService: this.webSearchService,
       resolveWebSearchCredential: () => this.apiAuthService.resolveWebSearchCredential(this.settingsService),
+      resolveKeenableSearchCredential: () => this.apiAuthService.resolveKeenableSearchCredential(this.settingsService),
     }).forEach((toolDefinition, name) => this.registerTool(name, toolDefinition));
   }
 
@@ -93,12 +94,13 @@ export class ToolService {
    * Check if web search tool is available based on settings
    * - Brave provider: requires API key
    * - Custom provider: requires API URL
+   * - Parallel and Keenable work without a key.
    *
    * @param settings - Plugin settings containing web search configuration
    * @returns true if web search is properly configured, false otherwise
    */
   private isWebSearchAvailable(settings: ChatGPT_MDSettings): boolean {
-    if (settings.webSearchProvider === "parallel") return true;
+    if (settings.webSearchProvider === "parallel" || settings.webSearchProvider === "keenable") return true;
     if (settings.webSearchProvider === "brave") {
       return this.apiAuthService.resolveWebSearchCredential(settings).length > 0;
     }
@@ -130,7 +132,7 @@ export class ToolService {
    * Get tools enabled for a request based on settings
    * Filters tools based on configuration requirements:
    * - vault_search/file_read: always available if tool calling enabled
-   * - web_search: only if API key/URL configured
+   * - web_search: available when the selected service is configured
    *
    * @param settings - Plugin settings containing tool and web search configuration
    * @returns Object containing enabled tools, or undefined if no tools available

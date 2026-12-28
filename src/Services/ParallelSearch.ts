@@ -1,6 +1,7 @@
 import { requestUrl } from "obsidian";
 import { PLUGIN_VERSION } from "src/Constants";
 import { WebSearchResult } from "src/Models/Tool";
+import { isWebResultUrl } from "src/Utilities/isWebResultUrl";
 
 const PARALLEL_MCP_URL = "https://mcp.parallel.ai/mcp";
 const PROTOCOL_VERSION = "2025-03-26";
@@ -51,13 +52,7 @@ function searchResults(result: Record<string, unknown>, limit: number): WebSearc
   return data.results
     .flatMap((value): WebSearchResult[] => {
       const source = record(value);
-      if (!source || typeof source.url !== "string") return [];
-      try {
-        const url = new URL(source.url);
-        if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return [];
-      } catch {
-        return [];
-      }
+      if (!source || !isWebResultUrl(source.url)) return [];
       return [
         {
           title: typeof source.title === "string" && source.title ? source.title : "Untitled",

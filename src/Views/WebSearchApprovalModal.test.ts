@@ -38,7 +38,7 @@ function renderResults(results: WebSearchResult[]): FakeElement[] {
     renderSelectionItems: (container: FakeElement) => void;
   };
   modal.results = results;
-  modal.selections = new Map(results.map((result) => [result.url, true]));
+  modal.selections = new Map(results.map((_, index) => [String(index), true]));
   modal.renderSelectionItems(element("div"));
   return rendered;
 }

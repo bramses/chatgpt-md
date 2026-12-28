@@ -139,6 +139,17 @@ excerpts with your chat provider; ask it to cite those URLs in its answer. Decli
 sends no search request, and unselected results stay out of the continuation context.
 An unavailable search shows a warning and supplies no results.
 
+### Search the web with Keenable
+
+In Settings → ChatGPT MD → Tool Calling, enable tools and choose **Keenable** under
+**Alternative search provider**. Brave remains the default. Keenable works without a key, subject to
+[rate limits](https://docs.keenable.ai/guides/keyless-access). For keyed access, select a separate
+credential under **Keenable API key (optional)**.
+
+Review or edit the query before approving it. Keenable receives the approved query, result count,
+plugin identifier and optional Keenable key. Your Brave or custom search key stays separate.
+Choose which titles, URLs and reviewed excerpts to share with your chat provider.
+
 ---
 
 ## 🔌 AI Providers
@@ -257,6 +268,7 @@ A: A reusable AI persona. Like having different experts on call—writing coach 
 - Chat messages and automatically expanded `[[linked notes]]` are sent to the selected provider
 - AI tools require approval before execution, and vault/web search results must be selected before sharing
 - Custom web-search endpoints receive your query and any configured bearer credential
+- Selecting Keenable sends the approved search query to Keenable, plus your optional Keenable API key when configured
 - A note's frontmatter `url` can point requests elsewhere, but a host other than your configured provider address asks for a one-time approval before anything (API key, note text, linked notes) is sent. Review or revoke approvals under **Settings → ChatGPT MD → Trusted Custom Hosts**
 - Selecting Parallel sends the approved public search query to Parallel; selected source URLs and excerpts go to your chat provider
 - No tracking from this plugin
