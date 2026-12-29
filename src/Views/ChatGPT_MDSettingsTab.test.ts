@@ -43,3 +43,29 @@ describe("parseSettingValue", () => {
     expect(() => parseSettingValue(numericSetting("maxWebSearchResults"), "0")).toThrow("between 1 and 10");
   });
 });
+
+describe("OpenAI-compatible setup", () => {
+  const fields = createSettingsSchema(DEFAULT_SETTINGS).filter((setting) => setting.group === "OpenAI-compatible");
+  it("keeps the URL, optional secret and manual model in one place", () => {
+    expect(fields.map(({ id }) => id)).toEqual(["compatibleUrl", "compatibleApiKey", "compatibleDefaultModel"]);
+    expect(fields[1]).toMatchObject({ type: "credential", secretIdSetting: "compatibleApiKeySecretId" });
+  });
+
+  it("supports disabling the gateway and rejects URLs containing credentials", () => {
+    expect(parseSettingValue(fields[0], "  ")).toBe("");
+    expect(parseSettingValue(fields[0], " https://gateway.example/custom/ ")).toBe("https://gateway.example/custom/");
+    expect(() => parseSettingValue(fields[0], "https://gateway.example/v1?token=synthetic")).toThrow("base URL");
+    expect(() => parseSettingValue(fields[0], "https://user:pass@gateway.example")).toThrow("base URL");
+  });
+});
+
+describe("search provider setting", () => {
+  it("offers Parallel and Keenable in the existing provider dropdown while keeping Brave as default", () => {
+    const setting = createSettingsSchema(DEFAULT_SETTINGS).find((item) => item.id === "webSearchProvider");
+    expect(setting?.options).toHaveProperty("parallel", "Parallel (keyless)");
+    expect(setting?.options).toHaveProperty("keenable", "Keenable");
+    expect(setting?.options).toHaveProperty("brave");
+    expect(setting?.options).toHaveProperty("custom");
+    expect(DEFAULT_SETTINGS.webSearchProvider).toBe("brave");
+  });
+});

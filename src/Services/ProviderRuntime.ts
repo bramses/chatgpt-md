@@ -75,8 +75,7 @@ export class ProviderRuntime {
     const cacheKey = `${this.adapter.type}|${normalizedUrl}|${apiKey ?? ""}`;
     if (this.provider && this.providerCacheKey === cacheKey) return;
 
-    const suffix = this.adapter.getApiPathSuffix(normalizedUrl);
-    const baseURL = `${normalizedUrl}${suffix}`;
+    const baseURL = this.adapter.getApiBaseUrl(normalizedUrl);
     Logger.debug(`[ChatGPT MD] Creating provider ${this.adapter.type}`, { baseURL, hasApiKey: Boolean(apiKey) });
 
     this.provider = getProviderFactory(

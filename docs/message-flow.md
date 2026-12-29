@@ -18,7 +18,8 @@ The handler:
 - asks `EditorService` for merged frontmatter/effective config,
 - creates a per-request `AiProviderService` instance via `ServiceContainer.aiProviderService()`,
 - registers that instance with `StopStreamingHandler`,
-- extracts messages from the editor,
+- checks model routing and asks for approval if the destination host is unfamiliar,
+- extracts messages from the original editor,
 - adds agent/system messages,
 - calls the AI provider facade.
 
@@ -40,6 +41,8 @@ Config is merged in this priority order:
 5. note frontmatter
 
 The resolved config includes the model, provider/service, API URL, temperature, token limits, streaming behavior, and any system commands.
+
+For `compatible@vendor/model`, `src/Services/SettingsService.ts` uses the one saved gateway. A URL in default chat frontmatter might belong to another provider and is ignored for this route. Explicit note and agent URLs still pass through `src/Services/HostTrustService.ts`. An unconfigured gateway or conflicting provider stops the command before message extraction. Credentials always come from plugin settings.
 
 ### 4. Messages are extracted from the note
 
@@ -90,7 +93,7 @@ The provider facade:
 - attaches tools when enabled and allowed for the model,
 - calls the AI SDK.
 
-Provider-specific behavior comes from `src/Services/Adapters/*Adapter.ts`.
+Provider-specific behavior comes from `src/Services/Adapters/*Adapter.ts`. The [compatible adapter](../src/Services/Adapters/OpenAICompatibleAdapter.ts) preserves the server's model ID, uses the `system` role for instructions and sends chat and title requests to `/chat/completions`. The picker uses the saved base URL for `/models` only when no manual ID is set. The gateway is skipped at startup.
 
 ### 8. Streaming or complete response is written to the editor
 
@@ -132,7 +135,7 @@ Main locations:
 - `src/Services/AiProviderService.ts`
 - `src/Services/FileService.ts`
 
-If `autoInferTitle` is enabled and the current note title looks like a timestamp, the provider infers a title after enough messages have been exchanged. The file is renamed when inference succeeds.
+If `autoInferTitle` is enabled and the current note title looks like a timestamp, the provider infers a title after enough messages have been exchanged. The file is renamed when inference succeeds. Automatic titles recheck the selected provider and destination without prompting. If the destination needs approval, title generation is skipped.
 
 ## Example note format
 

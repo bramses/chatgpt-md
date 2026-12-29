@@ -9,6 +9,7 @@
     "module": "ESNext",
     "target": "ES2020",
     "allowJs": true,
+    "resolveJsonModule": true,
     "noImplicitAny": true,
     "moduleResolution": "Bundler",
     "importHelpers": true,

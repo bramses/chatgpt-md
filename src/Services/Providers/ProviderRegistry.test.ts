@@ -22,10 +22,13 @@ describe("ProviderRegistry", () => {
     for (const provider of getProviderDefinitions()) {
       expect(provider.label).toBeTruthy();
       expect(provider.urlSetting).toBeTruthy();
-      expect(provider.defaultUrl).toMatch(/^https?:\/\//);
+      if (provider.id === "compatible") expect(provider.defaultUrl).toBe("");
+      else expect(provider.defaultUrl).toMatch(/^https?:\/\//);
       expect(provider.defaultConfig).toMatchObject({ aiService: provider.id, url: provider.defaultUrl });
-      expect(provider.requiresApiKey).toBe(Boolean(provider.apiKeySetting));
-      if (provider.requiresApiKey) {
+      expect(provider.createAdapter().requiresApiKey()).toBe(provider.requiresApiKey);
+      expect(Boolean(provider.credential)).toBe(Boolean(provider.apiKeySetting));
+      if (provider.requiresApiKey) expect(provider.apiKeySetting).toBeTruthy();
+      if (provider.apiKeySetting) {
         expect(provider.credential?.category).toBe(provider.id);
         expect(provider.credential?.legacySetting).toBe(provider.apiKeySetting);
       }
@@ -36,10 +39,10 @@ describe("ProviderRegistry", () => {
   it("defines complete, unique, stable metadata for every credential category", () => {
     const credentials = getCredentialDefinitions();
 
-    const required = getProviderDefinitions()
-      .filter((p) => p.requiresApiKey)
+    const keyed = getProviderDefinitions()
+      .filter((p) => p.apiKeySetting)
       .map((p) => p.id);
-    expect(credentials.map((c) => c.category).sort()).toEqual([...required, "web-search"].sort());
+    expect(credentials.map((c) => c.category).sort()).toEqual([...keyed, "web-search", "keenable-search"].sort());
     expect(new Set(credentials.map((item) => item.legacySetting)).size).toBe(credentials.length);
     expect(new Set(credentials.map((item) => item.secretIdSetting)).size).toBe(credentials.length);
     expect(new Set(credentials.map((item) => item.ownedSecretId)).size).toBe(credentials.length);
@@ -56,6 +59,17 @@ describe("ProviderRegistry", () => {
     expect(provider.createAdapter().type).toBe("atlascloud");
     expect(getProviderUrl(DEFAULT_SETTINGS, provider)).toBe("https://api.atlascloud.ai");
     expect(getProviderFactory("atlascloud")).toBeDefined();
+  });
+
+  it("keeps the compatible gateway opt-in, unconfigured and independent of OpenAI", () => {
+    const gateway = getProviderDefinition("compatible");
+    expect(gateway.requiresModelPrefix).toBe(true);
+    expect(gateway.requiresApiKey).toBe(false);
+    expect(gateway.credential?.secretIdSetting).toBe("compatibleApiKeySecretId");
+    expect(getProviderUrl(DEFAULT_SETTINGS, gateway)).toBe("");
+    expect(gateway.defaultConfig.model).toBe("");
+    expect(getProviderFactory("compatible")).toBe(getProviderFactory("atlascloud"));
+    expect(getProviderFactory("compatible")).not.toBe(getProviderFactory("openai"));
   });
 
   it("creates an adapter for every provider", () => {

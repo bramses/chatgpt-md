@@ -1,5 +1,6 @@
 import { App } from "obsidian";
 import { WebSearchApprovalDecision, WebSearchResult } from "src/Models/Tool";
+import { webResultExcerpt } from "src/Services/Tools/ToolResultFormatter";
 import { BaseApprovalModal } from "./BaseApprovalModal";
 
 /**
@@ -13,10 +14,8 @@ export class WebSearchApprovalModal extends BaseApprovalModal<WebSearchApprovalD
     super(app, modelName);
     this.query = query;
     this.results = results;
-    // Initialize all results as selected
-    for (const result of results) {
-      this.selections.set(result.url, true);
-    }
+    // Two results can have the same URL but different excerpts.
+    results.forEach((_, index) => this.selections.set(String(index), true));
   }
 
   protected getModalTitle(): string {
@@ -37,15 +36,15 @@ export class WebSearchApprovalModal extends BaseApprovalModal<WebSearchApprovalD
       cls: "chatgpt-md-selection-label",
     });
     const resultsContainer = container.createDiv({ cls: "chatgpt-md-selection-list" });
-    this.results.forEach((result) => this.renderResultItem(resultsContainer, result));
+    this.results.forEach((result, index) => this.renderResultItem(resultsContainer, result, String(index)));
   }
 
-  private renderResultItem(container: HTMLElement, result: WebSearchResult): void {
+  private renderResultItem(container: HTMLElement, result: WebSearchResult, key: string): void {
     const resultItem = container.createDiv({ cls: "chatgpt-md-selection-item" });
     const checkbox = resultItem.createEl("input");
     checkbox.type = "checkbox";
-    checkbox.checked = this.selections.get(result.url) ?? true;
-    checkbox.onchange = () => this.selections.set(result.url, checkbox.checked);
+    checkbox.checked = this.selections.get(key) ?? true;
+    checkbox.onchange = () => this.selections.set(key, checkbox.checked);
 
     const label = resultItem.createEl("label", { cls: "chatgpt-md-selection-content" });
     label.createDiv({ text: result.title, cls: "chatgpt-md-selection-title" });
@@ -56,16 +55,18 @@ export class WebSearchApprovalModal extends BaseApprovalModal<WebSearchApprovalD
     });
     url.setAttr("target", "_blank");
 
-    if (result.snippet) {
+    const excerpt = webResultExcerpt(result);
+    if (excerpt) {
       label.createDiv({
-        text: result.snippet.substring(0, 150) + (result.snippet.length > 150 ? "..." : ""),
+        text: excerpt,
         cls: "chatgpt-md-selection-snippet",
       });
     }
 
-    label.onclick = () => {
+    label.onclick = (event) => {
+      if (event.target === url) return;
       checkbox.checked = !checkbox.checked;
-      this.selections.set(result.url, checkbox.checked);
+      this.selections.set(key, checkbox.checked);
     };
   }
 
@@ -82,7 +83,7 @@ export class WebSearchApprovalModal extends BaseApprovalModal<WebSearchApprovalD
   }
 
   protected buildApprovedResult(): WebSearchApprovalDecision {
-    const approvedResults = this.results.filter((r) => this.selections.get(r.url) === true);
+    const approvedResults = this.results.filter((_, index) => this.selections.get(String(index)) === true);
     return {
       approved: true,
       approvedResults: approvedResults,

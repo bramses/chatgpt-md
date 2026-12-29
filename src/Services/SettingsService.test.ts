@@ -73,6 +73,76 @@ describe("SettingsService effective frontmatter", () => {
     expect(config.url).toBe("https://compatible.example/v1");
   });
 
+  it("keeps an existing OpenAI proxy unchanged on upgrade and after optional gateway setup", async () => {
+    const { service, plugin } = createService({ model: "openai@legacy" });
+    const legacy = { openaiUrl: "https://existing.example/v1", apiKeySecretId: "existing-openai" };
+    plugin.loadData.mockResolvedValue(legacy);
+
+    await service.loadSettings();
+    await service.migrateSettings();
+    expect(service.getSettings()).toMatchObject({
+      ...legacy,
+      compatibleUrl: "",
+      compatibleDefaultModel: "",
+      compatibleApiKey: "",
+      compatibleApiKeySecretId: "",
+    });
+    expect(plugin.saveData).not.toHaveBeenCalled();
+    service.updateSettings({ compatibleUrl: "https://gateway.example", compatibleDefaultModel: "vendor/custom" });
+    expect(await service.getFrontmatter({ file: {} } as never)).toMatchObject({
+      aiService: "openai",
+      model: "openai@legacy",
+      url: legacy.openaiUrl,
+      apiKeySecretId: legacy.apiKeySecretId,
+    });
+  });
+
+  it("uses the gateway for a compatible template without inheriting the template's server", async () => {
+    const { service } = createService({});
+    service.updateSettings({
+      defaultChatFrontmatter: "model: compatible@from-template\nurl: https://unrelated.example",
+      compatibleUrl: "https://gateway.example/api",
+    });
+    const view = { file: {} } as never;
+    expect(await service.getFrontmatter(view)).toMatchObject({
+      aiService: "compatible",
+      model: "compatible@from-template",
+      url: "https://gateway.example/api",
+    });
+    service.updateSettings({ compatibleDefaultModel: "owner/manual" });
+    expect((await service.getFrontmatter(view)).model).toBe("compatible@owner/manual");
+  });
+
+  it("retains note and agent precedence without accepting their gateway credentials", async () => {
+    const note: Record<string, unknown> = { agent: "Reviewer", compatibleApiKeySecretId: "note" };
+    const { service } = createService(note, {
+      model: "compatible@from-agent",
+      url: "https://agent.example",
+      compatibleApiKey: "from-agent",
+    });
+    service.updateSettings({
+      compatibleUrl: "https://gateway.example",
+      compatibleDefaultModel: "manual",
+      compatibleApiKeySecretId: "saved",
+    });
+    const view = { file: {} } as never;
+    expect(await service.getFrontmatter(view)).toMatchObject({
+      aiService: "compatible",
+      model: "compatible@from-agent",
+      url: "https://agent.example",
+      compatibleApiKeySecretId: "saved",
+      compatibleApiKey: "",
+    });
+    Object.assign(note, { model: "compatible@from-note", url: "https://note.example" });
+    expect(await service.getFrontmatter(view)).toMatchObject({
+      aiService: "compatible",
+      model: "compatible@from-note",
+      url: "https://note.example",
+      compatibleApiKeySecretId: "saved",
+      compatibleApiKey: "",
+    });
+  });
+
   it("migrates and persists categories independently without changing unrelated settings", async () => {
     const secrets = new Map<string, string>();
     const storage = {

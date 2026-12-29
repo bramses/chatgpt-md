@@ -1,8 +1,12 @@
+import manifest from "../manifest.json" with { type: "json" };
+
 // Plugin name constant
 export const PLUGIN_NAME = "ChatGPT MD";
 export const PLUGIN_PREFIX = `[${PLUGIN_NAME}]`;
+export const PLUGIN_VERSION = manifest.version;
 
 // AI service identifiers
+export const AI_SERVICE_COMPATIBLE = "compatible" as const;
 export const AI_SERVICE_OLLAMA = "ollama" as const;
 export const AI_SERVICE_OPENAI = "openai" as const;
 export const AI_SERVICE_ATLASCLOUD = "atlascloud" as const;
@@ -22,6 +26,7 @@ export const AI_SERVICES = [
   AI_SERVICE_ANTHROPIC,
   AI_SERVICE_GEMINI,
   AI_SERVICE_ZAI,
+  AI_SERVICE_COMPATIBLE,
 ] as const;
 
 // Type derived from AI service constants

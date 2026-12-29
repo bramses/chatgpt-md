@@ -4,6 +4,7 @@ import {
   CredentialDefinition,
   findProviderDefinition,
   getCredentialDefinitions,
+  KEENABLE_SEARCH_CREDENTIAL,
   WEB_SEARCH_CREDENTIAL,
 } from "./Providers/ProviderRegistry";
 
@@ -95,6 +96,10 @@ export class ApiAuthService {
 
   resolveWebSearchCredential(settings: ChatGPT_MDSettings): string {
     return this.resolveCredential(settings, WEB_SEARCH_CREDENTIAL);
+  }
+
+  resolveKeenableSearchCredential(settings: ChatGPT_MDSettings): string {
+    return this.resolveCredential(settings, KEENABLE_SEARCH_CREDENTIAL);
   }
 
   hasValidReference(settings: ChatGPT_MDSettings, definition: CredentialDefinition): boolean {

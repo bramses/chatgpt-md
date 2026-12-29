@@ -1,15 +1,27 @@
-import { Editor, MarkdownView } from "obsidian";
+import { Editor, MarkdownView, Notice } from "obsidian";
+import { AI_SERVICE_COMPATIBLE } from "src/Constants";
+import {
+  getCompatibleBaseUrl,
+  getCompatibleModel,
+  usesCompatibleCatalog,
+} from "src/Services/Adapters/OpenAICompatibleAdapter";
 import { ServiceContainer } from "src/core/ServiceContainer";
 import { AiModelSuggestModal } from "src/Views/AiModelSuggestModel";
 import { fetchAvailableModels, getDefaultApiUrls } from "./CommandUtilities";
 import { CommandMetadata, EditorViewCommandHandler } from "./CommandHandler";
 import { Logger } from "src/Utilities/Logger";
 
+function isCompatibleModel(model: string): boolean {
+  return model.startsWith(`${AI_SERVICE_COMPATIBLE}@`);
+}
+
 /**
  * Handler for the model selection command
  */
 export class ModelSelectHandler implements EditorViewCommandHandler {
   private availableModels: string[] = [];
+  private latestRequest = 0;
+  private catalogGatewayUrl = "";
 
   constructor(private services: ServiceContainer) {}
 
@@ -28,61 +40,64 @@ export class ModelSelectHandler implements EditorViewCommandHandler {
     const { editorService, settingsService, apiAuthService } = this.services;
     const settings = settingsService.getSettings();
 
-    // --- Step 1: Open modal immediately with cached models ---
-    const initialModal = new AiModelSuggestModal(
-      this.services.app,
-      editor,
-      editorService,
-      this.availableModels, // Use potentially stale but instantly available models
-      settings
-    );
+    // Keep a manually configured model available even when the server has no catalog.
+    const request = ++this.latestRequest;
+    const initialModels = this.getAvailableModels();
+    const gatewayUrl = settings.compatibleUrl;
+    const manualModel = settings.compatibleDefaultModel;
+    const initialModal = new AiModelSuggestModal(this.services.app, editor, editorService, initialModels, settings);
     initialModal.open();
 
-    // --- Step 2: Fetch fresh models asynchronously ---
-    void (async () => {
-      try {
-        // Only addresses from settings: this request carries every stored API key,
-        // so a URL taken from note frontmatter must not receive it.
-        const currentUrls = getDefaultApiUrls(settings);
-
-        const aiService = this.services.aiProviderService();
-        const freshModels = await fetchAvailableModels(aiService, currentUrls, apiAuthService, settingsService);
-
-        // --- Step 3: Compare and potentially update modal ---
-        // Basic comparison: Check if lengths differ or if sets of models differ
-        const currentModelsSet = new Set(this.availableModels);
-        const freshModelsSet = new Set(freshModels);
-        const areDifferent =
-          this.availableModels.length !== freshModels.length ||
-          ![...currentModelsSet].every((model) => freshModelsSet.has(model)) ||
-          ![...freshModelsSet].every((model) => currentModelsSet.has(model));
-
-        if (areDifferent && freshModels.length > 0) {
-          this.availableModels = freshModels; // Update the stored models
-
-          // Close the initial modal and open a new one with fresh data
-          initialModal.close();
-          new AiModelSuggestModal(this.services.app, editor, editorService, this.availableModels, settings).open();
+    // Catalog requests can carry API keys, so only use destinations from settings.
+    const currentUrls = getDefaultApiUrls(settings);
+    const aiService = this.services.aiProviderService();
+    void fetchAvailableModels(aiService, currentUrls, apiAuthService, settingsService)
+      .then((freshModels) => {
+        if (
+          request !== this.latestRequest ||
+          gatewayUrl !== settings.compatibleUrl ||
+          manualModel !== settings.compatibleDefaultModel
+        ) {
+          return;
         }
-      } catch (e) {
-        // Don't close the initial modal here, as it might still be useful
-        // Just log the error for background fetching failure
-        Logger.error("[ChatGPT MD] Error fetching fresh models in background", { error: e });
-      }
-    })(); // Self-invoking async function to run in background
+        if (getCompatibleBaseUrl(gatewayUrl) && !freshModels.some(isCompatibleModel)) {
+          new Notice("No models found for the gateway. Check its URL and key or enter a valid model ID in settings.");
+        }
+        // Keep the previous cache if every catalog is temporarily unavailable.
+        if (freshModels.length > 0) {
+          this.catalogGatewayUrl = usesCompatibleCatalog(settings) ? gatewayUrl : "";
+          this.availableModels = freshModels;
+        }
+        initialModal.updateModels(this.getAvailableModels());
+      })
+      .catch((error: unknown) => {
+        Logger.error("[ChatGPT MD] Error fetching fresh models in background", { error });
+      });
   }
 
   /**
    * Get the cached available models list
    */
   getAvailableModels(): string[] {
-    return this.availableModels;
+    const settings = this.services.settingsService.getSettings();
+    const manual = getCompatibleModel(settings);
+    if (
+      usesCompatibleCatalog(settings) &&
+      settings.compatibleUrl &&
+      this.catalogGatewayUrl === settings.compatibleUrl
+    ) {
+      return this.availableModels;
+    }
+
+    const otherModels = this.availableModels.filter((model) => !isCompatibleModel(model));
+    return manual ? [manual, ...otherModels] : otherModels;
   }
 
   /**
    * Initialize available models on plugin startup
    */
   async initializeAvailableModels(): Promise<void> {
+    const request = ++this.latestRequest;
     try {
       const { settingsService, apiAuthService } = this.services;
       const settings = settingsService.getSettings();
@@ -90,10 +105,11 @@ export class ModelSelectHandler implements EditorViewCommandHandler {
       const defaultUrls = getDefaultApiUrls(settings);
 
       const aiService = this.services.aiProviderService();
-      this.availableModels = await fetchAvailableModels(aiService, defaultUrls, apiAuthService, settingsService);
+      const models = await fetchAvailableModels(aiService, defaultUrls, apiAuthService, settingsService, "startup");
+      // A user-triggered catalog refresh can finish before startup does.
+      if (request === this.latestRequest) this.availableModels = models;
     } catch (error) {
       Logger.error("[ChatGPT MD] Error initializing available models", { error });
-      this.availableModels = []; // Ensure it's an empty array on error
     }
   }
 }
