@@ -4,6 +4,8 @@ import { WebSearchResult } from "src/Models/Tool";
 import { isWebResultUrl } from "src/Utilities/isWebResultUrl";
 
 import { searchParallel } from "./ParallelSearch";
+import { searchSearchApi } from "./SearchApiSearch";
+import { toErrorMessage } from "src/Utilities/AiErrorFormatter";
 import { Logger } from "src/Utilities/Logger";
 /**
  * Maximum number of web search results to return
@@ -23,6 +25,7 @@ const KEENABLE_APP_TITLE = "chatgpt-md";
  * - Custom search endpoints
  * - Parallel Unified MCP (keyless)
  * - Keenable Search API (keyless public tier, optional API key)
+ * - SearchApi (Google results, requires its own API key)
  *
  * Features:
  * - Provider-specific implementations
@@ -156,6 +159,16 @@ export class WebSearchService {
     }
   }
 
+  /** Unlike an empty result, a failed search is rethrown so the model is not told that nothing was found. */
+  private async searchWithSearchApi(query: string, apiKey: string | undefined, limit: number) {
+    try {
+      return await searchSearchApi(query, apiKey, limit);
+    } catch (error) {
+      this.notificationService.showWarning(toErrorMessage(error));
+      throw error;
+    }
+  }
+
   private getBraveResults(data: unknown): WebSearchResult[] {
     if (!data || typeof data !== "object") return [];
     const web = (data as Record<string, unknown>).web;
@@ -188,6 +201,7 @@ export class WebSearchService {
    * - "custom": User-defined endpoint
    * - "parallel": Keyless Unified MCP
    * - "keenable": Keenable Search API (keyless, or keyed with an optional Keenable API key)
+   * - "searchapi": Google results through SearchApi; throws when the search fails
    *
    * @param args - Search parameters (query, limit)
    * @param provider - Search provider to use
@@ -197,7 +211,7 @@ export class WebSearchService {
    */
   async searchWeb(
     args: { query: string; limit?: number },
-    provider: "brave" | "custom" | "parallel" | "keenable",
+    provider: "brave" | "custom" | "parallel" | "keenable" | "searchapi",
     apiKey?: string,
     customUrl?: string
   ): Promise<WebSearchResult[]> {
@@ -233,6 +247,9 @@ export class WebSearchService {
 
       case "keenable":
         return this.searchKeenable(query, apiKey, maxLimit);
+
+      case "searchapi":
+        return this.searchWithSearchApi(query, apiKey, maxLimit);
 
       default:
         this.notificationService.showWarning("Unknown search provider. Please configure in settings.");

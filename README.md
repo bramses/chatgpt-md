@@ -150,6 +150,18 @@ Review or edit the query before approving it. Keenable receives the approved que
 plugin identifier and optional Keenable key. Your Brave or custom search key stays separate.
 Choose which titles, URLs and reviewed excerpts to share with your chat provider.
 
+### Search Google with SearchApi
+
+In Settings → ChatGPT MD → Tool Calling, enable tools, choose **SearchApi** under
+**Alternative search provider** and select a credential under **SearchApi API key**. Brave remains
+the default. See the [SearchApi Google docs](https://www.searchapi.io/docs/google) for the API.
+
+Review or edit the query before approving it. SearchApi receives the approved query and its own key.
+Your Brave or custom search key stays separate. Choose which titles, URLs and reviewed excerpts to
+share with your chat provider. Google returns some links as `google.com/goto` redirects; those keep
+the link as it came and show the site name after the title. A failed search shows a warning and
+tells the model that the search failed, not that nothing was found.
+
 ---
 
 ## 🔌 AI Providers
@@ -269,6 +281,7 @@ A: A reusable AI persona. Like having different experts on call—writing coach 
 - AI tools require approval before execution, and vault/web search results must be selected before sharing
 - Custom web-search endpoints receive your query and any configured bearer credential
 - Selecting Keenable sends the approved search query to Keenable, plus your optional Keenable API key when configured
+- Selecting SearchApi sends the approved search query and your SearchApi API key to SearchApi
 - A note's frontmatter `url` can point requests elsewhere, but a host other than your configured provider address asks for a one-time approval before anything (API key, note text, linked notes) is sent. Review or revoke approvals under **Settings → ChatGPT MD → Trusted Custom Hosts**
 - Selecting Parallel sends the approved public search query to Parallel; selected source URLs and excerpts go to your chat provider
 - No tracking from this plugin

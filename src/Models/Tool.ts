@@ -37,6 +37,8 @@ export interface AiToolCall {
 export interface ToolExecutionResult {
   toolCallId: string;
   result: unknown;
+  /** The approved tool ran and threw, which is different from a declined or empty call. */
+  failed?: boolean;
 }
 
 /**

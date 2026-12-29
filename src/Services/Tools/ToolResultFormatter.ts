@@ -52,3 +52,11 @@ export function noWebResultsContext(query: string, hadUnapprovedResults: boolean
         content: `[web_search result - no results found]\n\nThe web search for "${query}" returned no results. Try different search terms.`,
       };
 }
+
+/** A search that did not run must not read as "nothing was found". */
+export function failedWebSearchContext(query: string): ToolContextMessage {
+  return {
+    role: "user",
+    content: `[web_search result - search failed]\n\nThe web search for "${query}" could not be completed, so it is unknown whether results exist.`,
+  };
+}
