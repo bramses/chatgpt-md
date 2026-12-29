@@ -1,5 +1,6 @@
 import { ChatGPT_MDSettings } from "src/Models/Config";
 import {
+  AI_SERVICE_COMPATIBLE,
   AI_SERVICE_ATLASCLOUD,
   AI_SERVICE_ANTHROPIC,
   AI_SERVICE_GEMINI,
@@ -11,6 +12,7 @@ import {
   AiServiceType,
 } from "src/Constants";
 import {
+  DEFAULT_COMPATIBLE_CONFIG,
   DEFAULT_ATLASCLOUD_CONFIG,
   DEFAULT_ANTHROPIC_CONFIG,
   DEFAULT_GEMINI_CONFIG,
@@ -22,6 +24,7 @@ import {
 } from "src/Services/DefaultConfigs";
 import { ProviderAdapter } from "src/Services/Adapters/ProviderAdapter";
 import { ProviderFactory } from "src/Types/ProviderTypes";
+import { OpenAICompatibleAdapter, getCompatibleModel } from "src/Services/Adapters/OpenAICompatibleAdapter";
 import { OpenAIAdapter } from "src/Services/Adapters/OpenAIAdapter";
 import { AtlasCloudAdapter } from "src/Services/Adapters/AtlasCloudAdapter";
 import { AnthropicAdapter } from "src/Services/Adapters/AnthropicAdapter";
@@ -37,9 +40,16 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 
 export type ApiKeySettingKey =
-  "apiKey" | "atlascloudApiKey" | "openrouterApiKey" | "anthropicApiKey" | "geminiApiKey" | "zaiApiKey";
+  | "apiKey"
+  | "compatibleApiKey"
+  | "atlascloudApiKey"
+  | "openrouterApiKey"
+  | "anthropicApiKey"
+  | "geminiApiKey"
+  | "zaiApiKey";
 export type SecretIdSettingKey =
   | "apiKeySecretId"
+  | "compatibleApiKeySecretId"
   | "atlascloudApiKeySecretId"
   | "openrouterApiKeySecretId"
   | "anthropicApiKeySecretId"
@@ -49,7 +59,16 @@ export type SecretIdSettingKey =
   | "keenableApiKeySecretId";
 
 export interface CredentialDefinition {
-  category: "openai" | "atlascloud" | "openrouter" | "anthropic" | "gemini" | "zai" | "web-search" | "keenable-search";
+  category:
+    | "compatible"
+    | "openai"
+    | "atlascloud"
+    | "openrouter"
+    | "anthropic"
+    | "gemini"
+    | "zai"
+    | "web-search"
+    | "keenable-search";
   legacySetting: ApiKeySettingKey | "webSearchApiKey" | "keenableApiKey";
   secretIdSetting: SecretIdSettingKey;
   ownedSecretId: string;
@@ -57,6 +76,7 @@ export interface CredentialDefinition {
 }
 
 export type UrlSettingKey =
+  | "compatibleUrl"
   | "openaiUrl"
   | "atlascloudUrl"
   | "openrouterUrl"
@@ -276,6 +296,30 @@ export const PROVIDER_DEFINITIONS: readonly ProviderDefinition[] = [
       temperature: settings.zaiDefaultTemperature,
       max_tokens: settings.zaiDefaultMaxTokens,
     }),
+  },
+  {
+    id: AI_SERVICE_COMPATIBLE,
+    label: "OpenAI-compatible",
+    requiresModelPrefix: true,
+    requiresApiKey: false,
+    local: false,
+    apiKeySetting: "compatibleApiKey",
+    credential: {
+      category: "compatible",
+      legacySetting: "compatibleApiKey",
+      secretIdSetting: "compatibleApiKeySecretId",
+      ownedSecretId: "chatgpt-md-compatible-api-key",
+      label: "OpenAI-compatible",
+    },
+    urlSetting: "compatibleUrl",
+    defaultUrl: DEFAULT_COMPATIBLE_CONFIG.url,
+    defaultConfig: DEFAULT_COMPATIBLE_CONFIG,
+    createAdapter: () => new OpenAICompatibleAdapter(),
+    createProviderFactory: () => createOpenAICompatible,
+    getFrontmatterFields: (settings) => {
+      const model = getCompatibleModel(settings);
+      return model ? { model } : {};
+    },
   },
 ] as const;
 

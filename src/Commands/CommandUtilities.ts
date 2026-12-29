@@ -3,7 +3,8 @@ import { ChatTarget, ChatTargetError } from "src/Services/ChatTarget";
 import { isValidApiKey } from "src/Services/ApiAuthService";
 import { ChatGPT_MDSettings, MergedFrontmatterConfig } from "src/Models/Config";
 import { IAiApiService } from "src/Types/AiTypes";
-import { FETCH_MODELS_TIMEOUT_MS } from "src/Constants";
+import { getCompatibleBaseUrl } from "src/Services/Adapters/OpenAICompatibleAdapter";
+import { AI_SERVICE_COMPATIBLE, FETCH_MODELS_TIMEOUT_MS } from "src/Constants";
 import { getApiUrlsFromFrontmatter } from "src/Utilities/FrontmatterHelpers";
 import {
   findProviderDefinition,
@@ -38,8 +39,21 @@ export async function withChatTarget(
 }
 
 /** Chat selects a key by service, while the adapter and title use the model prefix. */
-export function validateModelProvider({ aiService, model }: MergedFrontmatterConfig): boolean {
+export function validateModelProvider(
+  { aiService, model, url }: MergedFrontmatterConfig,
+  settings: ChatGPT_MDSettings
+): boolean {
   const selected = findProviderByModel(model);
+  if (selected?.id === AI_SERVICE_COMPATIBLE) {
+    if (!getCompatibleBaseUrl(settings.compatibleUrl) || !getCompatibleBaseUrl(url)) {
+      new Notice("Nothing was sent. Check the gateway base URL in settings and the URL in this note.");
+      return false;
+    }
+    if (!model.slice(AI_SERVICE_COMPATIBLE.length + 1).trim() || /[\r\n]/.test(model)) {
+      new Notice("Nothing was sent. Choose a model or enter a model ID after compatible@.");
+      return false;
+    }
+  }
   if (selected?.id === aiService) return true;
   if (!selected?.requiresModelPrefix && !findProviderDefinition(aiService)?.requiresModelPrefix) return true;
 
@@ -64,6 +78,22 @@ export function getDefaultApiUrls(settings: ChatGPT_MDSettings): { [key: string]
   );
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(() => resolve(fallback), ms);
+    promise.then(
+      (value) => {
+        window.clearTimeout(timer);
+        resolve(value);
+      },
+      () => {
+        window.clearTimeout(timer);
+        resolve(fallback);
+      }
+    );
+  });
+}
+
 /**
  * Fetch available models from all services
  */
@@ -71,28 +101,19 @@ export async function fetchAvailableModels(
   aiService: IAiApiService,
   urls: { [key: string]: string },
   apiAuthService: { getApiKey(settings: ChatGPT_MDSettings, serviceType: string): string },
-  settingsService: { getSettings(): ChatGPT_MDSettings }
+  settingsService: { getSettings(): ChatGPT_MDSettings },
+  source: "picker" | "startup" = "picker"
 ): Promise<string[]> {
-  function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
-    return new Promise((resolve) => {
-      const timer = window.setTimeout(() => resolve(fallback), ms);
-      promise.then(
-        (value) => {
-          window.clearTimeout(timer);
-          resolve(value);
-        },
-        () => {
-          window.clearTimeout(timer);
-          resolve(fallback);
-        }
-      );
-    });
-  }
-
   try {
     const settings = settingsService.getSettings();
     const promises = getProviderDefinitions()
       .map((provider) => {
+        if (
+          provider.id === AI_SERVICE_COMPATIBLE &&
+          (source === "startup" || !getCompatibleBaseUrl(settings.compatibleUrl))
+        ) {
+          return null;
+        }
         const providerApiKey = apiAuthService.getApiKey(settings, provider.id);
         if (provider.requiresApiKey && !isValidApiKey(providerApiKey)) {
           return null;

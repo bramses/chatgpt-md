@@ -34,7 +34,7 @@ export class InferTitleHandler implements EditorViewCommandHandler {
     // Get frontmatter
     const frontmatter = await editorService.getFrontmatter(view);
     target.requireEditor();
-    if (!validateModelProvider(frontmatter)) return;
+    if (!validateModelProvider(frontmatter, settings)) return;
     const aiService = this.services.aiProviderService();
 
     // Ensure model is set

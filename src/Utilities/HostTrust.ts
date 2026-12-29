@@ -1,3 +1,4 @@
+import { AI_SERVICE_COMPATIBLE } from "src/Constants";
 import { ChatGPT_MDSettings } from "src/Models/Config";
 import {
   findProviderDefinition,
@@ -52,7 +53,9 @@ export function parseTrustedCustomHosts(value: unknown): string[] {
 /** Addresses the user configured for a provider, as origins. */
 function getConfiguredOrigins(settings: ChatGPT_MDSettings, providerId: string): string[] {
   const provider = findProviderDefinition(providerId);
-  const candidates: unknown[] = [parseSettingsFrontmatter(settings.defaultChatFrontmatter ?? "").url];
+  const candidates: unknown[] = [];
+  if (providerId !== AI_SERVICE_COMPATIBLE)
+    candidates.push(parseSettingsFrontmatter(settings.defaultChatFrontmatter ?? "").url);
   if (provider) candidates.unshift(settings[provider.urlSetting], provider.defaultUrl);
   return candidates.map(getRequestUrlOrigin).filter((origin): origin is string => origin !== null);
 }

@@ -1,5 +1,13 @@
 # Adding an AI provider
 
+## Try the shared gateway first
+
+If a server accepts `POST /chat/completions` with a `system` message and either a bearer key or anonymous requests, try the [OpenAI-compatible setup](../README.md#connect-an-openai-compatible-server). If it has no `GET /models` catalog, enter a model ID. Use `compatible@vendor/model` in a note. Verify streaming, a buffered reply and a title with synthetic content.
+
+Contributions are welcome as setup examples or regression tests. Include a sanitized base URL, a sample model ID, whether a key and manual ID are needed, and any limits you observed. Omit keys, private notes and tracking links. A dedicated adapter makes sense when the service needs different authentication, paths, roles or response handling. Preserve existing provider IDs so old notes continue to work.
+
+## Implement a dedicated adapter
+
 ChatGPT MD uses one request facade, an operational provider registry, and provider-specific adapters:
 
 ```text
@@ -12,7 +20,7 @@ Do not create a service class per provider.
 
 ## 1. Add the provider ID
 
-Add the ID to `src/Constants.ts` and `AI_SERVICES`. Model IDs use `provider@model-name`; unprefixed IDs remain OpenAI-compatible for backward compatibility.
+Add the ID to `src/Constants.ts` and `AI_SERVICES`. Use `provider@model-name`. Preserve the existing routing for unprefixed IDs. A gateway URL or key alone must never select a new provider.
 
 ## 2. Add persisted defaults
 
@@ -78,7 +86,7 @@ Unit tests must mock network/provider SDK boundaries and must not use real API k
 Update README provider examples, settings documentation, privacy implications, and release notes. Search for existing provider IDs before submitting:
 
 ```bash
-rg "openai|anthropic|gemini|openrouter|ollama|lmstudio|zai" src docs README.md
+rg "openai|compatible|atlascloud|anthropic|gemini|openrouter|ollama|lmstudio|zai" src docs README.md
 ```
 
 ## Validation

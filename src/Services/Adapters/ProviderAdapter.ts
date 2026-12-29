@@ -75,8 +75,7 @@ export interface ProviderAdapter {
 
   /**
    * Whether this provider requires an API key
-   * Ollama and LM Studio: false
-   * Others: true
+   * False for local providers and gateways with optional authentication.
    */
   requiresApiKey(): boolean;
 
@@ -95,4 +94,7 @@ export interface ProviderAdapter {
    * @param url - Optional URL to determine the correct suffix (used by Z.AI for mode detection)
    */
   getApiPathSuffix(url?: string): string;
+
+  /** Final API base shared by the SDK and model discovery. */
+  getApiBaseUrl(url: string): string;
 }

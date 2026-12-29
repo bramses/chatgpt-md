@@ -30,6 +30,27 @@ export class AiModelSuggestModal extends SuggestModal<string> {
     }
   }
 
+  /** Refresh results without reopening a dismissed picker or losing an in-progress search. */
+  updateModels(models: string[]): void {
+    if (!this.inputEl.isConnected) return;
+    if (
+      models.length &&
+      models.length === this.modelNames.length &&
+      models.every((id, i) => id === this.modelNames[i])
+    ) {
+      return;
+    }
+    this.modelNames = models;
+    this.limit = models.length;
+    if (models.length > 0) {
+      this.setPlaceholder("Select large language model");
+    } else {
+      this.setPlaceholder("No models available");
+      this.emptyStateText = "Check your provider settings or enter a gateway model ID.";
+    }
+    this.inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
   getSuggestions(query: string): string[] {
     return this.modelNames.filter((model) => model.toLowerCase().includes(query.toLowerCase()));
   }
