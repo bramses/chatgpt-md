@@ -6,7 +6,6 @@ import {
 } from "./FrontmatterHelpers";
 import {
   AI_SERVICE_ATLASCLOUD,
-  AI_SERVICE_TRUSTEDROUTER,
   AI_SERVICE_ANTHROPIC,
   AI_SERVICE_GEMINI,
   AI_SERVICE_LMSTUDIO,
@@ -26,12 +25,6 @@ describe("getDefaultConfigForService", () => {
     const config = getDefaultConfigForService(AI_SERVICE_ATLASCLOUD);
     expect(config.aiService).toBe("atlascloud");
     expect(config.url).toContain("atlascloud.ai");
-  });
-
-  it("returns TrustedRouter config for trustedrouter", () => {
-    const config = getDefaultConfigForService(AI_SERVICE_TRUSTEDROUTER);
-    expect(config.aiService).toBe("trustedrouter");
-    expect(config.url).toContain("trustedrouter.com");
   });
 
   it("returns Anthropic config for anthropic", () => {
@@ -187,7 +180,6 @@ describe("getApiUrlsFromFrontmatter", () => {
     const urls = getApiUrlsFromFrontmatter({});
     expect(urls).toHaveProperty(AI_SERVICE_OPENAI);
     expect(urls).toHaveProperty(AI_SERVICE_ATLASCLOUD);
-    expect(urls).toHaveProperty(AI_SERVICE_TRUSTEDROUTER);
     expect(urls).toHaveProperty(AI_SERVICE_ANTHROPIC);
     expect(urls).toHaveProperty(AI_SERVICE_GEMINI);
     expect(urls).toHaveProperty(AI_SERVICE_OLLAMA);

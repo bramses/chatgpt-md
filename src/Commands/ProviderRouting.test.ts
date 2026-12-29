@@ -43,7 +43,7 @@ function setup(frontmatter: Record<string, unknown>) {
   return { ...notes, chat, title, services, checkHost, authorize, requests };
 }
 
-describe.each(["atlascloud", "trustedrouter"] as const)("%s routing", (id) => {
+describe.each(["atlascloud"] as const)("%s routing", (id) => {
   const { credential, defaultUrl, urlSetting } = getProviderDefinition(id);
   const model = `${id}@owner/model`;
 

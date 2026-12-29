@@ -6,7 +6,6 @@ import {
 } from "../Constants";
 import {
   DEFAULT_ATLASCLOUD_CONFIG,
-  DEFAULT_TRUSTEDROUTER_CONFIG,
   DEFAULT_ANTHROPIC_CONFIG,
   DEFAULT_GEMINI_CONFIG,
   DEFAULT_LMSTUDIO_CONFIG,
@@ -40,7 +39,6 @@ temperature: ${DEFAULT_OPENAI_CONFIG.temperature}
  *
  * - apiKey: Used for OpenAI API authentication (Bearer token)
  * - atlascloudApiKey: Used for Atlas Cloud API authentication
- * - trustedrouterApiKey: Used for TrustedRouter API authentication
  * - openrouterApiKey: Used for OpenRouter API authentication
  * - anthropicApiKey: Used for Anthropic API authentication (x-api-key header)
  * - geminiApiKey: Used for Gemini API authentication (x-goog-api-key header)
@@ -52,9 +50,6 @@ export interface ApiKeySettings {
   /** API Key for Atlas Cloud's OpenAI-compatible LLM API */
   atlascloudApiKey: string;
   atlascloudApiKeySecretId: string;
-  /** API Key for TrustedRouter's OpenAI-compatible LLM API */
-  trustedrouterApiKey: string;
-  trustedrouterApiKeySecretId: string;
   /** API Key for OpenRouter - used for OpenRouter proxy API calls */
   openrouterApiKey: string;
   openrouterApiKeySecretId: string;
@@ -139,15 +134,6 @@ export interface AtlasCloudFrontmatterSettings {
   atlascloudDefaultFrequencyPenalty: number;
 }
 
-export interface TrustedRouterFrontmatterSettings {
-  trustedrouterDefaultModel: string;
-  trustedrouterDefaultTemperature: number;
-  trustedrouterDefaultTopP: number;
-  trustedrouterDefaultMaxTokens: number;
-  trustedrouterDefaultPresencePenalty: number;
-  trustedrouterDefaultFrequencyPenalty: number;
-}
-
 /**
  * Provider-specific frontmatter settings for Anthropic
  */
@@ -225,8 +211,6 @@ export interface ServiceUrlSettings {
   openaiUrl: string;
   /** URL for Atlas Cloud's OpenAI-compatible LLM API */
   atlascloudUrl: string;
-  /** URL for TrustedRouter's OpenAI-compatible LLM API */
-  trustedrouterUrl: string;
   /** URL for OpenRouter API */
   openrouterUrl: string;
   /** URL for Ollama API */
@@ -271,7 +255,6 @@ export interface ChatGPT_MDSettings
     WebSearchSettings,
     OpenAIFrontmatterSettings,
     AtlasCloudFrontmatterSettings,
-    TrustedRouterFrontmatterSettings,
     AnthropicFrontmatterSettings,
     GeminiFrontmatterSettings,
     OpenRouterFrontmatterSettings,
@@ -313,8 +296,6 @@ export const DEFAULT_SETTINGS: ChatGPT_MDSettings = {
   apiKeySecretId: "",
   atlascloudApiKey: "",
   atlascloudApiKeySecretId: "",
-  trustedrouterApiKey: "",
-  trustedrouterApiKeySecretId: "",
   openrouterApiKey: "",
   openrouterApiKeySecretId: "",
   anthropicApiKey: "",
@@ -327,7 +308,6 @@ export const DEFAULT_SETTINGS: ChatGPT_MDSettings = {
   // Service URLs
   openaiUrl: DEFAULT_OPENAI_CONFIG.url,
   atlascloudUrl: DEFAULT_ATLASCLOUD_CONFIG.url,
-  trustedrouterUrl: DEFAULT_TRUSTEDROUTER_CONFIG.url,
   openrouterUrl: DEFAULT_OPENROUTER_CONFIG.url,
   ollamaUrl: DEFAULT_OLLAMA_CONFIG.url,
   lmstudioUrl: DEFAULT_LMSTUDIO_CONFIG.url,
@@ -380,13 +360,6 @@ export const DEFAULT_SETTINGS: ChatGPT_MDSettings = {
   atlascloudDefaultMaxTokens: DEFAULT_ATLASCLOUD_CONFIG.max_tokens,
   atlascloudDefaultPresencePenalty: DEFAULT_ATLASCLOUD_CONFIG.presence_penalty,
   atlascloudDefaultFrequencyPenalty: DEFAULT_ATLASCLOUD_CONFIG.frequency_penalty,
-  // TrustedRouter Defaults
-  trustedrouterDefaultModel: DEFAULT_TRUSTEDROUTER_CONFIG.model,
-  trustedrouterDefaultTemperature: DEFAULT_TRUSTEDROUTER_CONFIG.temperature,
-  trustedrouterDefaultTopP: DEFAULT_TRUSTEDROUTER_CONFIG.top_p,
-  trustedrouterDefaultMaxTokens: DEFAULT_TRUSTEDROUTER_CONFIG.max_tokens,
-  trustedrouterDefaultPresencePenalty: DEFAULT_TRUSTEDROUTER_CONFIG.presence_penalty,
-  trustedrouterDefaultFrequencyPenalty: DEFAULT_TRUSTEDROUTER_CONFIG.frequency_penalty,
 
   // Anthropic Defaults
   anthropicDefaultModel: DEFAULT_ANTHROPIC_CONFIG.model,

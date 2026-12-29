@@ -1,6 +1,5 @@
 import { AnthropicAdapter } from "./AnthropicAdapter";
 import { AtlasCloudAdapter } from "./AtlasCloudAdapter";
-import { TrustedRouterAdapter } from "./TrustedRouterAdapter";
 import { GeminiAdapter } from "./GeminiAdapter";
 import { OpenAIAdapter } from "./OpenAIAdapter";
 import { OpenRouterAdapter } from "./OpenRouterAdapter";
@@ -12,8 +11,6 @@ describe("provider API path suffixes", () => {
     [new OpenAIAdapter(), "https://example.com/v1", ""],
     [new AtlasCloudAdapter(), "https://api.atlascloud.ai", "/v1"],
     [new AtlasCloudAdapter(), "https://api.atlascloud.ai/v1", ""],
-    [new TrustedRouterAdapter(), "https://api.trustedrouter.com", "/v1"],
-    [new TrustedRouterAdapter(), "https://api.trustedrouter.com/v1", ""],
     [new AnthropicAdapter(), "https://api.anthropic.com", "/v1"],
     [new AnthropicAdapter(), "https://example.com/v1", ""],
     [new GeminiAdapter(), "https://generativelanguage.googleapis.com", "/v1beta"],

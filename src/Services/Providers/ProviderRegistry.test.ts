@@ -58,14 +58,6 @@ describe("ProviderRegistry", () => {
     expect(getProviderFactory("atlascloud")).toBeDefined();
   });
 
-  it("routes TrustedRouter through its OpenAI-compatible factory and URL", () => {
-    const provider = getProviderDefinition("trustedrouter");
-
-    expect(provider.createAdapter().type).toBe("trustedrouter");
-    expect(getProviderUrl(DEFAULT_SETTINGS, provider)).toBe("https://api.trustedrouter.com");
-    expect(getProviderFactory("trustedrouter")).toBeDefined();
-  });
-
   it("creates an adapter for every provider", () => {
     const adapters = createProviderAdapters();
 

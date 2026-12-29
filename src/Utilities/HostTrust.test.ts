@@ -44,12 +44,6 @@ describe("isUrlTrustedForProvider", () => {
     expect(isUrlTrustedForProvider(ATTACKER_URL, "atlascloud", settingsWith())).toBe(false);
   });
 
-  it("trusts the TrustedRouter default address for trustedrouter only", () => {
-    expect(isUrlTrustedForProvider("https://api.trustedrouter.com/v1", "trustedrouter", settingsWith())).toBe(true);
-    expect(isUrlTrustedForProvider("https://api.trustedrouter.com/v1", "openai", settingsWith())).toBe(false);
-    expect(isUrlTrustedForProvider(ATTACKER_URL, "trustedrouter", settingsWith())).toBe(false);
-  });
-
   it("allows the address configured in settings", () => {
     expect(isUrlTrustedForProvider("https://api.openai.com/v1", "openai", settingsWith())).toBe(true);
   });
