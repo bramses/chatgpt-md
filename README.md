@@ -157,6 +157,7 @@ Choose which titles, URLs and reviewed excerpts to share with your chat provider
 | Provider | Why Use It | Cost |
 |----------|-----------|------|
 | **OpenAI** | Reliable, GPT-4 | Pay per use |
+| **[OpenAI-compatible](#connect-an-openai-compatible-server)** | One custom server or gateway using Chat Completions | Depends on your server |
 | **Atlas Cloud** | OpenAI-compatible access to multiple text models | Pay per use |
 | **Anthropic** | Claude, great for long docs | Pay per use |
 | **Gemini** | Google's models | Pay per use |
@@ -167,6 +168,7 @@ Choose which titles, URLs and reviewed excerpts to share with your chat provider
 
 **Model prefix examples:**
 - OpenAI: `openai@gpt-4.1-mini` (unprefixed OpenAI model IDs also work)
+- OpenAI-compatible gateway: `compatible@vendor/model`
 - Atlas Cloud: `atlascloud@deepseek-ai/deepseek-v4-pro`
 - Anthropic: `anthropic@claude-sonnet-4-20250514`
 - Gemini: `gemini@gemini-2.5-flash-lite`
@@ -176,6 +178,25 @@ Choose which titles, URLs and reviewed excerpts to share with your chat provider
 OpenAI search-preview models such as `openai@gpt-4o-mini-search-preview` are supported through OpenAI's chat-completions endpoint.
 
 For Atlas Cloud, add a key from the [Atlas Cloud console](https://www.atlascloud.ai/) under Settings → ChatGPT MD → API Keys. Choose a model with **Select Model** or use `atlascloud@model-id` in the note. Adding the key or setting a URL alone does not select Atlas Cloud.
+
+### Connect an OpenAI-compatible server
+
+Open **Settings → ChatGPT MD → Provider Settings → OpenAI-compatible**. You can keep your existing OpenAI settings.
+
+1. Paste the **Base URL** from your server, such as `https://gateway.example/v1`. The settings show the exact chat endpoint after you leave the field.
+2. Select the server's **API key** if it needs one. Leave this empty for a keyless server. Use HTTPS for remote servers and keep credentials out of the URL and note.
+3. Leave **Model ID** blank to list models when you run **Select Model**. If your server has no model list, enter its exact ID, such as `vendor/model`. This skips discovery.
+4. In a note, run **ChatGPT MD: Select Model**, search for `compatible@` and choose a model. Write a message and run **ChatGPT MD: Chat**. The picker saves the model in the note. You can also set it yourself.
+
+```yaml
+---
+model: compatible@vendor/model
+---
+```
+
+A host alone uses `/v1`. Custom paths such as `/proxy/v1` are preserved. You can also paste the full `/chat/completions` URL. The server must support Chat Completions and, for discovery, `GET /models` under the same base. For a server without streaming, add `stream: false` to the note.
+
+**One gateway is saved at a time.** Changing it affects existing `compatible@` notes and their titles. Review the selected key and any explicit `url` in the note or agent before sending. Clear **Base URL** to disable the gateway. This provider makes no startup requests and never borrows your OpenAI key.
 
 ---
 
@@ -265,6 +286,7 @@ A: A reusable AI persona. Like having different experts on call—writing coach 
 
 **Always:**
 - Chat and title requests use credentials from plugin settings. A note or agent cannot override a key or secret reference. Automatic titles are skipped if their provider does not have approval for the destination.
+- Your configured gateway can forward requests to another service. Check the gateway’s routing and data policy before sharing notes.
 - Chat messages and automatically expanded `[[linked notes]]` are sent to the selected provider
 - AI tools require approval before execution, and vault/web search results must be selected before sharing
 - Custom web-search endpoints receive your query and any configured bearer credential

@@ -8,7 +8,7 @@ import { parseSettingsFrontmatter } from "src/Utilities/YamlHelpers";
 import { getDefaultConfigForService } from "src/Utilities/FrontmatterHelpers";
 import { aiProviderFromKeys, aiProviderFromUrl } from "src/Utilities/ProviderHelpers";
 import type { AgentService } from "./AgentService";
-import { AI_SERVICE_OPENAI } from "src/Constants";
+import { AI_SERVICE_COMPATIBLE, AI_SERVICE_OPENAI } from "src/Constants";
 import {
   findProviderDefinition,
   getCredentialDefinitions,
@@ -179,9 +179,14 @@ export class SettingsService {
     // Priority order: defaultConfig < defaultFrontmatter < settings < agentFrontmatter < frontmatter
     const providerDefinition = findProviderDefinition(aiService);
     const providerSettings = getProviderFrontmatterFields(aiService, this.settings);
-    const explicitUrl = frontmatter.url ?? agentFrontmatter.url ?? defaultFrontmatter.url;
+    const explicitUrl = frontmatter.url ?? agentFrontmatter.url;
     const providerUrl = providerDefinition ? merged[providerDefinition.urlSetting] : undefined;
-    const effectiveUrl = this.firstNonEmptyString(explicitUrl, providerUrl, defaultConfig.url);
+    // A generic template URL may belong to another provider. Only an explicit
+    // note or agent URL can override this gateway, subject to host approval.
+    const effectiveUrl =
+      aiService === AI_SERVICE_COMPATIBLE
+        ? this.firstNonEmptyString(explicitUrl, this.settings.compatibleUrl)
+        : this.firstNonEmptyString(explicitUrl ?? defaultFrontmatter.url, providerUrl, defaultConfig.url);
 
     const finalConfig = {
       ...defaultConfig,

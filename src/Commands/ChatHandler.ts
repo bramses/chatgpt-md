@@ -63,7 +63,7 @@ export class ChatHandler implements EditorViewCommandHandler {
     const settings = settingsService.getSettings();
     const frontmatter: MergedFrontmatterConfig = await editorService.getFrontmatter(view);
     target.requireEditor();
-    if (!validateModelProvider(frontmatter)) return;
+    if (!validateModelProvider(frontmatter, settings)) return;
 
     const aiService = this.services.aiProviderService();
     this.stopStreamingHandler.setCurrentAiService(aiService);

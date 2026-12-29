@@ -5,6 +5,7 @@ import {
   PLUGIN_SYSTEM_MESSAGE,
 } from "../Constants";
 import {
+  DEFAULT_COMPATIBLE_CONFIG,
   DEFAULT_ATLASCLOUD_CONFIG,
   DEFAULT_ANTHROPIC_CONFIG,
   DEFAULT_GEMINI_CONFIG,
@@ -44,6 +45,8 @@ temperature: ${DEFAULT_OPENAI_CONFIG.temperature}
  * - geminiApiKey: Used for Gemini API authentication (x-goog-api-key header)
  */
 export interface ApiKeySettings {
+  compatibleApiKey: string;
+  compatibleApiKeySecretId: string;
   /** API Key for OpenAI - used for OpenAI API calls */
   apiKey: string;
   apiKeySecretId: string;
@@ -207,6 +210,8 @@ export interface TemplateSettings {
  * Service URL settings
  */
 export interface ServiceUrlSettings {
+  /** Empty until a user configures their gateway. */
+  compatibleUrl: string;
   /** URL for OpenAI API */
   openaiUrl: string;
   /** URL for Atlas Cloud's OpenAI-compatible LLM API */
@@ -264,7 +269,10 @@ export interface ChatGPT_MDSettings
     OpenRouterFrontmatterSettings,
     OllamaFrontmatterSettings,
     LmStudioFrontmatterSettings,
-    ZaiFrontmatterSettings {}
+    ZaiFrontmatterSettings {
+  /** Optional manual model ID for servers without a model catalog. */
+  compatibleDefaultModel: string;
+}
 
 /**
  * Merged frontmatter configuration type
@@ -296,6 +304,8 @@ export interface MergedFrontmatterConfig {
  */
 export const DEFAULT_SETTINGS: ChatGPT_MDSettings = {
   // API Keys
+  compatibleApiKey: "",
+  compatibleApiKeySecretId: "",
   apiKey: "",
   apiKeySecretId: "",
   atlascloudApiKey: "",
@@ -310,6 +320,7 @@ export const DEFAULT_SETTINGS: ChatGPT_MDSettings = {
   zaiApiKeySecretId: "",
 
   // Service URLs
+  compatibleUrl: DEFAULT_COMPATIBLE_CONFIG.url,
   openaiUrl: DEFAULT_OPENAI_CONFIG.url,
   atlascloudUrl: DEFAULT_ATLASCLOUD_CONFIG.url,
   openrouterUrl: DEFAULT_OPENROUTER_CONFIG.url,
@@ -350,6 +361,9 @@ export const DEFAULT_SETTINGS: ChatGPT_MDSettings = {
 
   // Templates
   defaultChatFrontmatter: generateDefaultChatFrontMatter(),
+
+  // Optional OpenAI-compatible gateway
+  compatibleDefaultModel: DEFAULT_COMPATIBLE_CONFIG.model,
 
   // OpenAI Defaults
   openaiDefaultModel: DEFAULT_OPENAI_CONFIG.model,
