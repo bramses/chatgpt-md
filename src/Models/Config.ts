@@ -234,14 +234,18 @@ export interface ServiceUrlSettings {
  * Web search settings
  */
 export interface WebSearchSettings {
-  /** Search provider ('brave' | 'custom') */
-  webSearchProvider: "brave" | "custom";
+  /** Search provider ('brave' | 'custom' | 'parallel' | 'keenable') */
+  webSearchProvider: "brave" | "custom" | "parallel" | "keenable";
   /** API key for providers that require it */
   webSearchApiKey?: string;
   /** Opaque Obsidian SecretStorage reference for web search. */
   webSearchApiKeySecretId: string;
   /** Custom search API endpoint */
   webSearchApiUrl?: string;
+  /** Optional Keenable API key; Keenable works keyless when empty. Never the Brave/custom key. */
+  keenableApiKey?: string;
+  /** Opaque Obsidian SecretStorage reference for the optional Keenable API key. */
+  keenableApiKeySecretId: string;
   /** Maximum results to return */
   maxWebSearchResults: number;
 }
@@ -346,6 +350,8 @@ export const DEFAULT_SETTINGS: ChatGPT_MDSettings = {
   webSearchApiKey: "",
   webSearchApiKeySecretId: "",
   webSearchApiUrl: "",
+  keenableApiKey: "",
+  keenableApiKeySecretId: "",
   maxWebSearchResults: 5,
 
   // Formatting

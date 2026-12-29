@@ -55,11 +55,21 @@ export type SecretIdSettingKey =
   | "anthropicApiKeySecretId"
   | "geminiApiKeySecretId"
   | "zaiApiKeySecretId"
-  | "webSearchApiKeySecretId";
+  | "webSearchApiKeySecretId"
+  | "keenableApiKeySecretId";
 
 export interface CredentialDefinition {
-  category: "compatible" | "openai" | "atlascloud" | "openrouter" | "anthropic" | "gemini" | "zai" | "web-search";
-  legacySetting: ApiKeySettingKey | "webSearchApiKey";
+  category:
+    | "compatible"
+    | "openai"
+    | "atlascloud"
+    | "openrouter"
+    | "anthropic"
+    | "gemini"
+    | "zai"
+    | "web-search"
+    | "keenable-search";
+  legacySetting: ApiKeySettingKey | "webSearchApiKey" | "keenableApiKey";
   secretIdSetting: SecretIdSettingKey;
   ownedSecretId: string;
   label: string;
@@ -321,10 +331,19 @@ export const WEB_SEARCH_CREDENTIAL: CredentialDefinition = {
   label: "Web search",
 };
 
+export const KEENABLE_SEARCH_CREDENTIAL: CredentialDefinition = {
+  category: "keenable-search",
+  legacySetting: "keenableApiKey",
+  secretIdSetting: "keenableApiKeySecretId",
+  ownedSecretId: "chatgpt-md-keenable-api-key",
+  label: "Keenable",
+};
+
 export function getCredentialDefinitions(): readonly CredentialDefinition[] {
   return [
     ...PROVIDER_DEFINITIONS.flatMap((provider) => (provider.credential ? [provider.credential] : [])),
     WEB_SEARCH_CREDENTIAL,
+    KEENABLE_SEARCH_CREDENTIAL,
   ];
 }
 

@@ -11,6 +11,7 @@ interface DefaultToolsContext {
   vaultSearchService: VaultSearchService;
   webSearchService: WebSearchService;
   resolveWebSearchCredential: () => string;
+  resolveKeenableSearchCredential: () => string;
 }
 
 export function createDefaultTools(context: DefaultToolsContext): Map<string, RegisteredTool> {
@@ -72,6 +73,7 @@ function createWebSearchTool({
   settings,
   webSearchService,
   resolveWebSearchCredential,
+  resolveKeenableSearchCredential,
 }: DefaultToolsContext): RegisteredTool {
   const inputSchema = z.object({
     query: z.string().min(1).describe("The search query to look up on the web"),
@@ -90,12 +92,11 @@ function createWebSearchTool({
     inputSchema,
     execute: async (args: Record<string, unknown>) => {
       const { query, limit } = inputSchema.parse(args);
-      return await webSearchService.searchWeb(
-        { query, limit },
-        settings.webSearchProvider,
-        resolveWebSearchCredential(),
-        settings.webSearchApiUrl
-      );
+      const provider = settings.webSearchProvider;
+      let apiKey: string | undefined;
+      if (provider === "keenable") apiKey = resolveKeenableSearchCredential();
+      else if (provider === "brave" || provider === "custom") apiKey = resolveWebSearchCredential();
+      return await webSearchService.searchWeb({ query, limit }, provider, apiKey, settings.webSearchApiUrl);
     },
   };
 }
