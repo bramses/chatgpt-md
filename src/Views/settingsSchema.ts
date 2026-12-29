@@ -9,6 +9,7 @@ import {
   DEFAULT_OLLAMA_CONFIG,
   DEFAULT_OPENAI_CONFIG,
   DEFAULT_OPENROUTER_CONFIG,
+  DEFAULT_XINDU_CONFIG,
   DEFAULT_ZAI_CONFIG,
 } from "src/Services/DefaultConfigs";
 
@@ -19,6 +20,7 @@ export interface SettingDefinition {
   type: "text" | "textarea" | "toggle" | "dropdown" | "credential";
   valueType?: "string" | "number";
   secretIdSetting?: keyof ChatGPT_MDSettings;
+  apiKeyUrl?: string;
   placeholder?: string;
   options?: Record<string, string>;
   group: string;
@@ -60,7 +62,18 @@ const SETTINGS_SCHEMA: SettingDefinition[] = [
     description: "API key for Atlas Cloud's OpenAI-compatible LLM API",
     type: "credential",
     secretIdSetting: "atlascloudApiKeySecretId",
+    apiKeyUrl: "https://www.atlascloud.ai/",
     placeholder: "your Atlas Cloud API key",
+    group: "API Keys",
+  },
+  {
+    id: "xinduApiKey",
+    name: "Xindu API Key",
+    description: "For xindu@ models",
+    apiKeyUrl: "https://xindu.xyz",
+    type: "credential",
+    secretIdSetting: "xinduApiKeySecretId",
+    placeholder: "your Xindu API key",
     group: "API Keys",
   },
   {
@@ -239,6 +252,31 @@ const SETTINGS_SCHEMA: SettingDefinition[] = [
     ["atlascloudDefaultTopP", "Top P", "1"],
     ["atlascloudDefaultPresencePenalty", "Presence Penalty", "0"],
     ["atlascloudDefaultFrequencyPenalty", "Frequency Penalty", "0"],
+  ]),
+
+  // Xindu defaults
+  {
+    id: "xinduUrl",
+    name: "API URL",
+    description: "Base URL for Xindu requests",
+    type: "text",
+    placeholder: DEFAULT_XINDU_CONFIG.url,
+    group: "Xindu",
+  },
+  {
+    id: "xinduDefaultModel",
+    name: "Default model",
+    description: "Include the xindu@ prefix.",
+    type: "text",
+    placeholder: DEFAULT_XINDU_CONFIG.model,
+    group: "Xindu",
+  },
+  ...numericProviderSettings("Xindu", [
+    ["xinduDefaultTemperature", "temperature", "0.7"],
+    ["xinduDefaultMaxTokens", "max tokens", "400"],
+    ["xinduDefaultTopP", "top P", "1"],
+    ["xinduDefaultPresencePenalty", "presence penalty", "0"],
+    ["xinduDefaultFrequencyPenalty", "frequency penalty", "0"],
   ]),
 
   // Anthropic Defaults

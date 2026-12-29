@@ -6,6 +6,7 @@ import {
   AI_SERVICE_OLLAMA,
   AI_SERVICE_OPENAI,
   AI_SERVICE_OPENROUTER,
+  AI_SERVICE_XINDU,
   AI_SERVICE_ZAI,
 } from "src/Constants";
 
@@ -22,6 +23,21 @@ export const DEFAULT_ATLASCLOUD_CONFIG = {
   title: "Untitled",
   top_p: 1,
   url: "https://api.atlascloud.ai",
+};
+
+export const DEFAULT_XINDU_CONFIG = {
+  aiService: AI_SERVICE_XINDU,
+  frequency_penalty: 0,
+  max_tokens: 400,
+  model: "xindu@gpt-6.3-astra",
+  presence_penalty: 0,
+  stream: true,
+  system_commands: null,
+  tags: [],
+  temperature: 0.7,
+  title: "Untitled",
+  top_p: 1,
+  url: "https://xindu.xyz/v1",
 };
 
 /**

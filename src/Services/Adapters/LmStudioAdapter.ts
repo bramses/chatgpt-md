@@ -24,7 +24,7 @@ export class LmStudioAdapter extends BaseProviderAdapter {
   ): Promise<string[]> {
     try {
       const headers = this.getAuthHeaders(apiKey);
-      const response = await makeGetRequest(`${url}/v1/models`, headers, this.type);
+      const response = await makeGetRequest(this.getModelsUrl(url), headers, this.type);
       return this.getObjectArray(response, "data")
         .map((model) => model.id)
         .filter((id): id is string => typeof id === "string")

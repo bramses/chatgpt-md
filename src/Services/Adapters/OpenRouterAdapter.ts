@@ -45,8 +45,7 @@ export class OpenRouterAdapter extends BaseProviderAdapter {
 
     try {
       const headers = this.getAuthHeaders(apiKey!); // Non-null assertion: validated above
-      const apiPath = this.getApiPathSuffix(url);
-      const response = await makeGetRequest(`${url}${apiPath}/models`, headers, this.type);
+      const response = await makeGetRequest(this.getModelsUrl(url), headers, this.type);
       const modelIds = this.getObjectArray(response, "data")
         .map((model) => model.id)
         .filter((id): id is string => typeof id === "string");

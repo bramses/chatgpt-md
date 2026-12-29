@@ -2,6 +2,13 @@ import { ApiService } from "./ApiService";
 import { ProviderRuntime } from "./ProviderRuntime";
 
 describe("ProviderRuntime", () => {
+  it.each(["ollama", "lmstudio"])("can still create a local %s model without a key", (id) => {
+    const runtime = new ProviderRuntime(new ApiService());
+    const model = `${id}@local`;
+    runtime.selectFromModel(model);
+    expect(runtime.createLanguageModel(undefined, { ...runtime.getDefaultConfig(), model })).toBeDefined();
+  });
+
   it("selects providers from model prefixes and defaults unprefixed models to OpenAI", () => {
     const runtime = new ProviderRuntime(new ApiService());
 

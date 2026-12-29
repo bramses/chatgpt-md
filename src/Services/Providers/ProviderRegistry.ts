@@ -7,6 +7,7 @@ import {
   AI_SERVICE_OLLAMA,
   AI_SERVICE_OPENAI,
   AI_SERVICE_OPENROUTER,
+  AI_SERVICE_XINDU,
   AI_SERVICE_ZAI,
   AiServiceType,
 } from "src/Constants";
@@ -18,12 +19,14 @@ import {
   DEFAULT_OLLAMA_CONFIG,
   DEFAULT_OPENAI_CONFIG,
   DEFAULT_OPENROUTER_CONFIG,
+  DEFAULT_XINDU_CONFIG,
   DEFAULT_ZAI_CONFIG,
 } from "src/Services/DefaultConfigs";
 import { ProviderAdapter } from "src/Services/Adapters/ProviderAdapter";
 import { ProviderFactory } from "src/Types/ProviderTypes";
 import { OpenAIAdapter } from "src/Services/Adapters/OpenAIAdapter";
 import { AtlasCloudAdapter } from "src/Services/Adapters/AtlasCloudAdapter";
+import { XinduAdapter } from "src/Services/Adapters/XinduAdapter";
 import { AnthropicAdapter } from "src/Services/Adapters/AnthropicAdapter";
 import { GeminiAdapter } from "src/Services/Adapters/GeminiAdapter";
 import { LmStudioAdapter } from "src/Services/Adapters/LmStudioAdapter";
@@ -37,10 +40,11 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 
 export type ApiKeySettingKey =
-  "apiKey" | "atlascloudApiKey" | "openrouterApiKey" | "anthropicApiKey" | "geminiApiKey" | "zaiApiKey";
+  "apiKey" | "atlascloudApiKey" | "xinduApiKey" | "openrouterApiKey" | "anthropicApiKey" | "geminiApiKey" | "zaiApiKey";
 export type SecretIdSettingKey =
   | "apiKeySecretId"
   | "atlascloudApiKeySecretId"
+  | "xinduApiKeySecretId"
   | "openrouterApiKeySecretId"
   | "anthropicApiKeySecretId"
   | "geminiApiKeySecretId"
@@ -49,7 +53,16 @@ export type SecretIdSettingKey =
   | "keenableApiKeySecretId";
 
 export interface CredentialDefinition {
-  category: "openai" | "atlascloud" | "openrouter" | "anthropic" | "gemini" | "zai" | "web-search" | "keenable-search";
+  category:
+    | "openai"
+    | "atlascloud"
+    | "xindu"
+    | "openrouter"
+    | "anthropic"
+    | "gemini"
+    | "zai"
+    | "web-search"
+    | "keenable-search";
   legacySetting: ApiKeySettingKey | "webSearchApiKey" | "keenableApiKey";
   secretIdSetting: SecretIdSettingKey;
   ownedSecretId: string;
@@ -59,6 +72,7 @@ export interface CredentialDefinition {
 export type UrlSettingKey =
   | "openaiUrl"
   | "atlascloudUrl"
+  | "xinduUrl"
   | "openrouterUrl"
   | "ollamaUrl"
   | "lmstudioUrl"
@@ -153,6 +167,38 @@ export const PROVIDER_DEFINITIONS: readonly ProviderDefinition[] = [
       max_tokens: settings.atlascloudDefaultMaxTokens,
       presence_penalty: settings.atlascloudDefaultPresencePenalty,
       frequency_penalty: settings.atlascloudDefaultFrequencyPenalty,
+    }),
+  },
+  {
+    id: AI_SERVICE_XINDU,
+    label: "Xindu",
+    requiresModelPrefix: true,
+    requiresApiKey: true,
+    local: false,
+    apiKeySetting: "xinduApiKey",
+    credential: {
+      category: "xindu",
+      legacySetting: "xinduApiKey",
+      secretIdSetting: "xinduApiKeySecretId",
+      ownedSecretId: "chatgpt-md-xindu-api-key",
+      label: "Xindu",
+    },
+    urlSetting: "xinduUrl",
+    defaultUrl: DEFAULT_XINDU_CONFIG.url,
+    defaultConfig: DEFAULT_XINDU_CONFIG,
+    createAdapter: () => new XinduAdapter(),
+    createProviderFactory: () => (config) => {
+      const chat = createOpenAICompatible(config);
+      const openai = createOpenAI(config);
+      return (model) => (model === "gpt-6.3-astra" ? openai.responses(model) : chat(model));
+    },
+    getFrontmatterFields: (settings) => ({
+      model: settings.xinduDefaultModel,
+      temperature: settings.xinduDefaultTemperature,
+      top_p: settings.xinduDefaultTopP,
+      max_tokens: settings.xinduDefaultMaxTokens,
+      presence_penalty: settings.xinduDefaultPresencePenalty,
+      frequency_penalty: settings.xinduDefaultFrequencyPenalty,
     }),
   },
   {

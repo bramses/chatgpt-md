@@ -183,6 +183,10 @@
   width: 300px;
 }
 
+.chatgpt-md-key-link {
+  white-space: nowrap;
+}
+
 .chatgpt-md-textarea-large {
   height: 260px;
   min-height: 260px;

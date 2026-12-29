@@ -8,6 +8,11 @@ function numericSetting(id: SettingDefinition["id"], name = "Value"): SettingDef
 }
 
 describe("credential settings schema", () => {
+  it("keeps the key link separate from the configured API host", () => {
+    const schema = createSettingsSchema({ ...DEFAULT_SETTINGS, xinduUrl: "https://gateway.example/v1" });
+    expect(schema.find((s) => s.id === "xinduApiKey")?.apiKeyUrl).toBe("https://xindu.xyz");
+  });
+
   it("associates all legacy fields with distinct reference fields", () => {
     const credentials = createSettingsSchema(DEFAULT_SETTINGS).filter((setting) => setting.type === "credential");
 
@@ -30,7 +35,7 @@ describe("parseSettingValue", () => {
     expect(() => parseSettingValue(numericSetting("openaiDefaultMaxTokens"), "abc")).toThrow("valid number");
   });
 
-  it.each(["atlascloud"] as const)("validates %s sampling parameters", (provider) => {
+  it.each(["atlascloud", "xindu"] as const)("validates %s sampling parameters", (provider) => {
     expect(() => parseSettingValue(numericSetting(`${provider}DefaultTemperature`), "3")).toThrow();
     expect(() => parseSettingValue(numericSetting(`${provider}DefaultTopP`), "1.1")).toThrow();
     expect(() => parseSettingValue(numericSetting(`${provider}DefaultPresencePenalty`), "-3")).toThrow();

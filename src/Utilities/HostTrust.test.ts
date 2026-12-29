@@ -44,6 +44,12 @@ describe("isUrlTrustedForProvider", () => {
     expect(isUrlTrustedForProvider(ATTACKER_URL, "atlascloud", settingsWith())).toBe(false);
   });
 
+  it("trusts the Xindu default address for xindu only", () => {
+    expect(isUrlTrustedForProvider("https://xindu.xyz/v1", "xindu", settingsWith())).toBe(true);
+    expect(isUrlTrustedForProvider("https://xindu.xyz/v1", "openai", settingsWith())).toBe(false);
+    expect(isUrlTrustedForProvider(ATTACKER_URL, "xindu", settingsWith())).toBe(false);
+  });
+
   it("allows the address configured in settings", () => {
     expect(isUrlTrustedForProvider("https://api.openai.com/v1", "openai", settingsWith())).toBe(true);
   });

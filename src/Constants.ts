@@ -9,6 +9,7 @@ export const PLUGIN_VERSION = manifest.version;
 export const AI_SERVICE_OLLAMA = "ollama" as const;
 export const AI_SERVICE_OPENAI = "openai" as const;
 export const AI_SERVICE_ATLASCLOUD = "atlascloud" as const;
+export const AI_SERVICE_XINDU = "xindu" as const;
 export const AI_SERVICE_OPENROUTER = "openrouter" as const;
 export const AI_SERVICE_LMSTUDIO = "lmstudio" as const;
 export const AI_SERVICE_ANTHROPIC = "anthropic" as const;
@@ -24,6 +25,7 @@ export const AI_SERVICES = [
   AI_SERVICE_LMSTUDIO,
   AI_SERVICE_ANTHROPIC,
   AI_SERVICE_GEMINI,
+  AI_SERVICE_XINDU,
   AI_SERVICE_ZAI,
 ] as const;
 
