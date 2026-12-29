@@ -23,7 +23,7 @@ jest.unstable_mockModule("src/Views/AiModelSuggestModel", () => ({
     open() {
       mockModelModalOpens();
     }
-    close() {
+    updateModels() {
       /* no UI in tests */
     }
   },

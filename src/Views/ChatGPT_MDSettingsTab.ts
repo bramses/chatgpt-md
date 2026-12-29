@@ -1,5 +1,6 @@
 import { App, Notice, Plugin, PluginSettingTab, Setting } from "obsidian";
 import { ChatGPT_MDSettings } from "src/Models/Config";
+import { getCompatibleBaseUrl } from "src/Services/Adapters/OpenAICompatibleAdapter";
 import { ApiAuthService, isValidApiKey, isValidSecretId } from "src/Services/ApiAuthService";
 import { CredentialDefinition, getCredentialDefinitions } from "src/Services/Providers/ProviderRegistry";
 import { COLLAPSIBLE_GROUPS, createSettingsSchema, SettingDefinition } from "./settingsSchema";
@@ -41,7 +42,16 @@ const NUMERIC_RANGES: Partial<Record<keyof ChatGPT_MDSettings, { min: number; ma
   lmstudioDefaultFrequencyPenalty: { min: -2, max: 2 },
 };
 
+const INVALID_GATEWAY_URL = "Enter an HTTP or HTTPS base URL without credentials, query parameters or a fragment.";
+
 export function parseSettingValue(schema: SettingDefinition, value: string | boolean): string | number | boolean {
+  if (schema.id === "compatibleUrl" && typeof value === "string") {
+    const url = value.trim();
+    if (url && !getCompatibleBaseUrl(url)) {
+      throw new Error(INVALID_GATEWAY_URL);
+    }
+    return url;
+  }
   if (schema.valueType !== "number") return value;
 
   const parsedValue = typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN;
@@ -258,6 +268,10 @@ export class ChatGPT_MDSettingsTab extends PluginSettingTab {
   }
 
   private addTextSetting(setting: Setting, schema: SettingDefinition): void {
+    if (schema.id === "compatibleUrl") {
+      this.addGatewayUrl(setting, schema);
+      return;
+    }
     setting.addText((text) => {
       text
         .setPlaceholder(schema.placeholder || "")
@@ -266,6 +280,64 @@ export class ChatGPT_MDSettingsTab extends PluginSettingTab {
       text.inputEl.addClass("chatgpt-md-setting-input");
       return text;
     });
+  }
+
+  /** Commit the complete address together. A partially typed URL is never a request destination. */
+  private addGatewayUrl(setting: Setting, schema: SettingDefinition): void {
+    const { settings } = this.settingsProvider;
+    setting.addText((text) => {
+      const refresh = () => {
+        text.setValue(settings.compatibleUrl);
+        const base = getCompatibleBaseUrl(settings.compatibleUrl);
+        setting.setDesc(
+          base ? `Chats go to ${base}/chat/completions. Clear the URL to disable this gateway.` : schema.description
+        );
+      };
+      text.setPlaceholder(schema.placeholder || "");
+      text.inputEl.addClass("chatgpt-md-setting-input");
+      text.inputEl.type = "url";
+      refresh();
+      text.inputEl.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") text.inputEl.blur();
+      });
+      text.inputEl.addEventListener("change", () => {
+        const previous = settings.compatibleUrl;
+        const next = text.getValue().trim();
+        const base = getCompatibleBaseUrl(next);
+        const save = () => this.saveGatewayUrl(schema, next).then(refresh);
+        if (
+          base &&
+          base !== getCompatibleBaseUrl(previous) &&
+          (previous || settings.compatibleApiKeySecretId || settings.compatibleApiKey)
+        ) {
+          refresh();
+          new ConfirmationModal(this.app, {
+            title: "Change gateway?",
+            body: `Existing compatible@ notes without a URL override will use ${base}. This server will receive your requests and any selected gateway key.`,
+            confirmText: "Use this gateway",
+            onConfirm: save,
+          }).open();
+        } else {
+          void save();
+        }
+      });
+    });
+  }
+
+  private async saveGatewayUrl(schema: SettingDefinition, value: string): Promise<void> {
+    const previous = this.settingsProvider.settings.compatibleUrl;
+    try {
+      this.updateSetting("compatibleUrl", String(parseSettingValue(schema, value)));
+    } catch {
+      new Notice(INVALID_GATEWAY_URL);
+      return;
+    }
+    try {
+      await this.settingsProvider.saveSettings();
+    } catch {
+      this.updateSetting("compatibleUrl", previous);
+      new Notice("Could not save the gateway URL.");
+    }
   }
 
   private addTextareaSetting(setting: Setting, schema: SettingDefinition): void {

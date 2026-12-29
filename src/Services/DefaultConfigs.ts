@@ -1,4 +1,5 @@
 import {
+  AI_SERVICE_COMPATIBLE,
   AI_SERVICE_ATLASCLOUD,
   AI_SERVICE_ANTHROPIC,
   AI_SERVICE_GEMINI,
@@ -8,6 +9,19 @@ import {
   AI_SERVICE_OPENROUTER,
   AI_SERVICE_ZAI,
 } from "src/Constants";
+
+// A compatible gateway has no built-in destination or implicit model.
+export const DEFAULT_COMPATIBLE_CONFIG = {
+  aiService: AI_SERVICE_COMPATIBLE,
+  model: "",
+  url: "",
+  stream: true,
+  temperature: 0.7,
+  max_tokens: 400,
+  title: "Untitled",
+  system_commands: null,
+  tags: [],
+};
 
 export const DEFAULT_ATLASCLOUD_CONFIG = {
   aiService: AI_SERVICE_ATLASCLOUD,
