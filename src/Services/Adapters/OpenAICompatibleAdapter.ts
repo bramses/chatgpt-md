@@ -23,6 +23,12 @@ function validModelId(value: unknown): value is string {
   return typeof value === "string" && value.trim() !== "" && !/[\r\n]/.test(value);
 }
 
+/** Skip image, speech and embedding models. Entries that don't state their output are kept. */
+function canWriteText(model: Record<string, unknown>): boolean {
+  const outputs = (model.architecture as { output_modalities?: unknown } | null | undefined)?.output_modalities;
+  return !Array.isArray(outputs) || outputs.length === 0 || outputs.includes("text");
+}
+
 /** Only a blank manual field opts in to discovery, even if saved settings are malformed. */
 export function usesCompatibleCatalog(settings: ChatGPT_MDSettings): boolean {
   const value = settings.compatibleDefaultModel;
@@ -73,6 +79,7 @@ export class OpenAICompatibleAdapter extends BaseProviderAdapter {
     try {
       const response = await makeGetRequest(`${base}/models`, this.getAuthHeaders(apiKey), this.type);
       const ids = this.getObjectArray(response, "data")
+        .filter(canWriteText)
         .map((item) => item.id)
         .filter(validModelId)
         .map((id) => this.prefixModelId(id.trim()));

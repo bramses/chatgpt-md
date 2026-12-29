@@ -75,6 +75,31 @@ describe("OpenAI-compatible model selection", () => {
     expect(adapter.extractModelName("compatible@owner/foo@rev")).toBe("owner/foo@rev");
   });
 
+  it("lists only models that can write text, and keeps entries that don't state their output", async () => {
+    const get = jest.fn(async () => ({
+      data: [
+        { id: "text", architecture: { output_modalities: ["text"] } },
+        { id: "mixed", architecture: { output_modalities: ["image", "text"] } },
+        { id: "image", architecture: { output_modalities: ["image"] } },
+        { id: "embedding", architecture: { output_modalities: ["embeddings"] } },
+        { id: "id-only" },
+        { id: "null-architecture", architecture: null },
+        { id: "no-outputs", architecture: { input_modalities: ["text"] } },
+        { id: "empty-outputs", architecture: { output_modalities: [] } },
+        { id: "malformed-outputs", architecture: { output_modalities: "image" } },
+      ],
+    }));
+    await expect(adapter.fetchModels(url, "synthetic", settings, get)).resolves.toEqual([
+      "compatible@empty-outputs",
+      "compatible@id-only",
+      "compatible@malformed-outputs",
+      "compatible@mixed",
+      "compatible@no-outputs",
+      "compatible@null-architecture",
+      "compatible@text",
+    ]);
+  });
+
   it("accepts a pasted model with or without the prefix and avoids catalog calls in manual mode", async () => {
     const get = jest.fn();
     for (const value of ["org/model", " compatible@org/model "]) {

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Adds one optional OpenAI-compatible gateway. Set its base URL and optional key, then select a `compatible@` model or enter a model ID for servers without discovery. Chat and titles use Chat Completions.
+- Adds one optional OpenAI-compatible gateway. Set its base URL and optional key, then select a `compatible@` model or enter a model ID for servers without discovery. Chat and titles use Chat Completions. The model list leaves out models that cannot write text.
 - Keeps your search text when the model list refreshes and leaves a dismissed picker closed.
 
 - Adds Atlas Cloud as an optional OpenAI-compatible provider with secure credential storage, model discovery, configurable defaults, and explicit `atlascloud@model-id` routing.

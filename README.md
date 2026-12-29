@@ -194,6 +194,8 @@ model: compatible@vendor/model
 ---
 ```
 
+For example, to use [TrustedRouter](https://trustedrouter.com), set **Base URL** to `https://api.trustedrouter.com/v1`, select your TrustedRouter API key and leave **Model ID** blank. Then pick a model such as `compatible@openai/gpt-6-luna`.
+
 A host alone uses `/v1`. Custom paths such as `/proxy/v1` are preserved. You can also paste the full `/chat/completions` URL. The server must support Chat Completions and, for discovery, `GET /models` under the same base. For a server without streaming, add `stream: false` to the note.
 
 **One gateway is saved at a time.** Changing it affects existing `compatible@` notes and their titles. Review the selected key and any explicit `url` in the note or agent before sending. Clear **Base URL** to disable the gateway. This provider makes no startup requests and never borrows your OpenAI key.
