@@ -1,7 +1,7 @@
 import { ChatGPT_MDSettings } from "src/Models/Config";
 import { BaseProviderAdapter } from "./BaseProviderAdapter";
 
-export abstract class OpenAICompatibleAdapter extends BaseProviderAdapter {
+export abstract class BearerCatalogAdapter extends BaseProviderAdapter {
   getAuthHeaders(apiKey: string): Record<string, string> {
     return {
       Authorization: `Bearer ${apiKey}`,

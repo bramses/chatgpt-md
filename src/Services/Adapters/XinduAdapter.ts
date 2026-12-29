@@ -1,6 +1,6 @@
-import { OpenAICompatibleAdapter } from "./OpenAICompatibleAdapter";
+import { BearerCatalogAdapter } from "./BearerCatalogAdapter";
 
-export class XinduAdapter extends OpenAICompatibleAdapter {
+export class XinduAdapter extends BearerCatalogAdapter {
   readonly type = "xindu";
   readonly displayName = "Xindu";
 }
