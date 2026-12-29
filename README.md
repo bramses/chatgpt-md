@@ -198,6 +198,23 @@ A host alone uses `/v1`. Custom paths such as `/proxy/v1` are preserved. You can
 
 **One gateway is saved at a time.** Changing it affects existing `compatible@` notes and their titles. Review the selected key and any explicit `url` in the note or agent before sending. Clear **Base URL** to disable the gateway. This provider makes no startup requests and never borrows your OpenAI key.
 
+#### Example: MartLLM
+
+[MartLLM](https://martllm.com) serves chat models from many makers behind one key, over Chat Completions.
+
+1. Create an account at https://martllm.com/signup and a key under **Dashboard → Keys**. Keys start with `mart_`.
+2. Save the key as an Obsidian credential and select it as the **API key** under **Provider Settings → OpenAI-compatible**.
+3. Set **Base URL** to `https://api.martllm.com/v1`.
+4. Leave **Model ID** blank to pick from MartLLM's model list in **Select Model**, or enter `compatible@deepseek/deepseek-v4-pro` to skip discovery. The list is also public at `https://api.martllm.com/v1/models`.
+
+```yaml
+---
+model: compatible@deepseek/deepseek-v4-pro
+---
+```
+
+**Which service receives your prompt.** MartLLM is a marketplace: a request for one model goes to one of the third-party providers that serve it. If that provider fails before it starts answering, MartLLM sends the request to another provider of the same model. New keys have **Verified providers only** turned on, which keeps text requests on verified providers. The provider that serves a request receives what you sent under its own terms. The providers, and which are verified, are listed at https://martllm.com/providers. Replies carry an extra `usage.cost_usd` field with what the request cost; ChatGPT MD ignores it.
+
 ---
 
 ## ⚙️ Commands

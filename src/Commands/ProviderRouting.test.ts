@@ -256,3 +256,52 @@ describe("OpenAI-compatible gateway", () => {
     expect(t.authorize).toHaveBeenCalledTimes(2);
   });
 });
+
+// The README's MartLLM walkthrough, checked with synthetic data. MartLLM adds `cost_usd` to `usage`
+// (streaming: an extra chunk with no choices before [DONE]); the reply must still render.
+describe("MartLLM setup example", () => {
+  const base = "https://api.martllm.com/v1";
+  const model = "compatible@deepseek/deepseek-v4-pro";
+  const usage = { prompt_tokens: 2, completion_tokens: 3, total_tokens: 5, cost_usd: 0.00000021 };
+
+  function withMartLLMUsage(t: ReturnType<typeof setup>) {
+    const reply = jest.mocked(globalThis.fetch).getMockImplementation()!;
+    jest.mocked(globalThis.fetch).mockImplementation(async (url, init) => {
+      const response = await reply(url, init);
+      if (response.headers.get("content-type")?.includes("text/event-stream")) {
+        const chunk = {
+          id: "test",
+          object: "chat.completion.chunk",
+          created: 1700000000,
+          model: "x",
+          choices: [],
+          usage,
+        };
+        const text = (await response.text()).replace("data: [DONE]", `data: ${JSON.stringify(chunk)}\n\ndata: [DONE]`);
+        return new Response(text, { headers: { "content-type": "text/event-stream" } });
+      }
+      const body = (await response.json()) as Record<string, unknown>;
+      return Response.json({ ...body, usage });
+    });
+    return t;
+  }
+
+  it.each([false, true])("sends chat and title to MartLLM with the selected key (stream %s)", async (stream) => {
+    const t = withMartLLMUsage(setup({ model, stream }));
+    t.services.settingsService.updateSettings({
+      compatibleUrl: base,
+      compatibleApiKeySecretId: "martllm",
+      compatibleDefaultModel: model,
+    });
+    await t.chat();
+    const expected = {
+      url: "https://api.martllm.com/v1/chat/completions",
+      auth: "Bearer synthetic-martllm",
+      model: "deepseek/deepseek-v4-pro",
+    };
+    expect(t.requests).toEqual([expected, expected]);
+    expect(t.authorize).toHaveBeenNthCalledWith(1, ["compatible"], base);
+    expect(t.file.path).toBe("Chats/Test response.md");
+    expect(t.file.content).toContain(stream ? "Streamed reply" : "Test response");
+  });
+});
