@@ -12,6 +12,7 @@ interface DefaultToolsContext {
   webSearchService: WebSearchService;
   resolveWebSearchCredential: () => string;
   resolveKeenableSearchCredential: () => string;
+  resolveSearchApiCredential: () => string;
 }
 
 export function createDefaultTools(context: DefaultToolsContext): Map<string, RegisteredTool> {
@@ -74,6 +75,7 @@ function createWebSearchTool({
   webSearchService,
   resolveWebSearchCredential,
   resolveKeenableSearchCredential,
+  resolveSearchApiCredential,
 }: DefaultToolsContext): RegisteredTool {
   const inputSchema = z.object({
     query: z.string().min(1).describe("The search query to look up on the web"),
@@ -95,6 +97,7 @@ function createWebSearchTool({
       const provider = settings.webSearchProvider;
       let apiKey: string | undefined;
       if (provider === "keenable") apiKey = resolveKeenableSearchCredential();
+      else if (provider === "searchapi") apiKey = resolveSearchApiCredential();
       else if (provider === "brave" || provider === "custom") apiKey = resolveWebSearchCredential();
       return await webSearchService.searchWeb({ query, limit }, provider, apiKey, settings.webSearchApiUrl);
     },

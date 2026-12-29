@@ -229,8 +229,8 @@ export interface ServiceUrlSettings {
  * Web search settings
  */
 export interface WebSearchSettings {
-  /** Search provider ('brave' | 'custom' | 'parallel' | 'keenable') */
-  webSearchProvider: "brave" | "custom" | "parallel" | "keenable";
+  /** Search provider ('brave' | 'custom' | 'parallel' | 'keenable' | 'searchapi') */
+  webSearchProvider: "brave" | "custom" | "parallel" | "keenable" | "searchapi";
   /** API key for providers that require it */
   webSearchApiKey?: string;
   /** Opaque Obsidian SecretStorage reference for web search. */
@@ -241,6 +241,10 @@ export interface WebSearchSettings {
   keenableApiKey?: string;
   /** Opaque Obsidian SecretStorage reference for the optional Keenable API key. */
   keenableApiKeySecretId: string;
+  /** SearchApi API key, required only when SearchApi is selected. Never the Brave/custom key. */
+  searchApiApiKey?: string;
+  /** Opaque Obsidian SecretStorage reference for the SearchApi API key. */
+  searchApiApiKeySecretId: string;
   /** Maximum results to return */
   maxWebSearchResults: number;
 }
@@ -341,6 +345,8 @@ export const DEFAULT_SETTINGS: ChatGPT_MDSettings = {
   webSearchApiUrl: "",
   keenableApiKey: "",
   keenableApiKeySecretId: "",
+  searchApiApiKey: "",
+  searchApiApiKeySecretId: "",
   maxWebSearchResults: 5,
 
   // Formatting

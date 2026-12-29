@@ -21,6 +21,7 @@ import { createDefaultTools } from "./Tools/defaultTools";
 import { ToolApprovalCoordinator, ToolApprovalGateway } from "./Tools/ToolApprovalCoordinator";
 import { ApiAuthService } from "./ApiAuthService";
 import {
+  failedWebSearchContext,
   fileReadContext,
   noVaultResultsContext,
   noWebResultsContext,
@@ -80,6 +81,7 @@ export class ToolService {
       webSearchService: this.webSearchService,
       resolveWebSearchCredential: () => this.apiAuthService.resolveWebSearchCredential(this.settingsService),
       resolveKeenableSearchCredential: () => this.apiAuthService.resolveKeenableSearchCredential(this.settingsService),
+      resolveSearchApiCredential: () => this.apiAuthService.resolveSearchApiCredential(this.settingsService),
     }).forEach((toolDefinition, name) => this.registerTool(name, toolDefinition));
   }
 
@@ -94,6 +96,7 @@ export class ToolService {
    * Check if web search tool is available based on settings
    * - Brave provider: requires API key
    * - Custom provider: requires API URL
+   * - SearchApi: requires its own API key
    * - Parallel and Keenable work without a key.
    *
    * @param settings - Plugin settings containing web search configuration
@@ -103,6 +106,9 @@ export class ToolService {
     if (settings.webSearchProvider === "parallel" || settings.webSearchProvider === "keenable") return true;
     if (settings.webSearchProvider === "brave") {
       return this.apiAuthService.resolveWebSearchCredential(settings).length > 0;
+    }
+    if (settings.webSearchProvider === "searchapi") {
+      return this.apiAuthService.resolveSearchApiCredential(settings).length > 0;
     }
     if (settings.webSearchProvider === "custom") {
       return !!settings.webSearchApiUrl && settings.webSearchApiUrl.trim().length > 0;
@@ -334,13 +340,13 @@ export class ToolService {
     modelName?: string
   ): Promise<void> {
     const result = toolResult.result;
+    const query = typeof toolCall.args.query === "string" ? toolCall.args.query : "unknown";
 
     if (!Array.isArray(result)) {
       filteredResults.push(toolResult);
+      if (toolResult.failed) contextMessages.push(failedWebSearchContext(query));
       return;
     }
-
-    const query = typeof toolCall.args.query === "string" ? toolCall.args.query : "unknown";
 
     if (result.length > 0) {
       const approvedResults = await this.requestWebSearchResultsApproval(query, result, modelName);
@@ -490,6 +496,7 @@ export class ToolService {
       return {
         toolCallId,
         result: { error: `Tool execution failed: ${toErrorMessage(error)}` },
+        failed: true,
       };
     }
   }
