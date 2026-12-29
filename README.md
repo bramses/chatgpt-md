@@ -181,7 +181,17 @@ For Atlas Cloud, add a key from the [Atlas Cloud console](https://www.atlascloud
 
 For Xindu, [get an API key](https://xindu.xyz) and add it under **Settings → ChatGPT MD → API Keys**. Use **Select Model** or prefix the model ID with `xindu@` in the note. GPT-6.3 Astra uses Responses. Other models, including `xindu@gemini-4-argon`, use Chat Completions. The key determines which models are available.
 
-Xindu processes the note text and tool results included in a request. Read the [data archive disclosure](https://xindu.xyz/legal/data-archive) before sending sensitive material.
+For example, with a key that can access the model, add this frontmatter to a test note:
+
+```yaml
+---
+model: xindu@claude-opus-5-6
+---
+```
+
+For Astra, the OpenAI SDK omits temperature, top-p, presence penalty and frequency penalty from the Responses request. Changing those controls does not change the request for this model.
+
+Xindu's [archive notice](https://xindu.xyz/legal/data-archive) covers full conversations, including note text sent in requests, tool results, delivered model output and media. The current default is three days. Actual retention can vary with the service configuration, individual expiry times, legal requirements or incident handling. Use only content you can share.
 
 ---
 
