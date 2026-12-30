@@ -49,6 +49,7 @@ describe("search provider setting", () => {
     const setting = createSettingsSchema(DEFAULT_SETTINGS).find((item) => item.id === "webSearchProvider");
     expect(setting?.options).toHaveProperty("parallel", "Parallel (keyless)");
     expect(setting?.options).toHaveProperty("keenable", "Keenable");
+    expect(setting?.options).toHaveProperty("firecrawl", "Firecrawl");
     expect(setting?.options).toHaveProperty("brave");
     expect(setting?.options).toHaveProperty("custom");
     expect(DEFAULT_SETTINGS.webSearchProvider).toBe("brave");

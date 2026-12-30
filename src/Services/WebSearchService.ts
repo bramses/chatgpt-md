@@ -3,6 +3,7 @@ import { NotificationService } from "./NotificationService";
 import { WebSearchResult } from "src/Models/Tool";
 import { isWebResultUrl } from "src/Utilities/isWebResultUrl";
 
+import { searchFirecrawl } from "./FirecrawlSearch";
 import { searchParallel } from "./ParallelSearch";
 import { Logger } from "src/Utilities/Logger";
 /**
@@ -23,6 +24,7 @@ const KEENABLE_APP_TITLE = "chatgpt-md";
  * - Custom search endpoints
  * - Parallel Unified MCP (keyless)
  * - Keenable Search API (keyless public tier, optional API key)
+ * - Firecrawl Search API (requires a Firecrawl API key)
  *
  * Features:
  * - Provider-specific implementations
@@ -188,6 +190,7 @@ export class WebSearchService {
    * - "custom": User-defined endpoint
    * - "parallel": Keyless Unified MCP
    * - "keenable": Keenable Search API (keyless, or keyed with an optional Keenable API key)
+   * - "firecrawl": Firecrawl Search API (requires the dedicated Firecrawl API key)
    *
    * @param args - Search parameters (query, limit)
    * @param provider - Search provider to use
@@ -197,7 +200,7 @@ export class WebSearchService {
    */
   async searchWeb(
     args: { query: string; limit?: number },
-    provider: "brave" | "custom" | "parallel" | "keenable",
+    provider: "brave" | "custom" | "parallel" | "keenable" | "firecrawl",
     apiKey?: string,
     customUrl?: string
   ): Promise<WebSearchResult[]> {
@@ -233,6 +236,19 @@ export class WebSearchService {
 
       case "keenable":
         return this.searchKeenable(query, apiKey, maxLimit);
+
+      case "firecrawl":
+        if (!apiKey?.trim()) {
+          this.notificationService.showWarning("Firecrawl search requires an API key. Please configure in settings.");
+          return [];
+        }
+        try {
+          return await searchFirecrawl(query, apiKey.trim(), maxLimit);
+        } catch {
+          // A transport error can include the approved query or authentication details.
+          this.notificationService.showWarning("Firecrawl web search failed. Check your connection or API key.");
+          return [];
+        }
 
       default:
         this.notificationService.showWarning("Unknown search provider. Please configure in settings.");

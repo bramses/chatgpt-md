@@ -150,6 +150,19 @@ Review or edit the query before approving it. Keenable receives the approved que
 plugin identifier and optional Keenable key. Your Brave or custom search key stays separate.
 Choose which titles, URLs and reviewed excerpts to share with your chat provider.
 
+### Search the web with Firecrawl
+
+In Settings → ChatGPT MD → Tool Calling, enable tools and choose **Firecrawl** under
+**Alternative search provider**, then select a credential under **Firecrawl API key**. Brave remains the default.
+Firecrawl runs the approved query through its Search endpoint and returns titles, URLs and query-relevant
+excerpts from each result page. With the same key, research, news and finance data providers in
+[Firecrawl Alexandria](https://alexandria.firecrawl.dev/categories/research?utm_source=chatgpt-md&utm_medium=integration) are available through the
+[Firecrawl MCP server](https://github.com/firecrawl/firecrawl-mcp-server).
+
+Review or edit the query before approving it. Firecrawl receives the approved query, result count,
+plugin identifier and your Firecrawl key. Your Brave or custom search key stays separate.
+Choose which titles, URLs and reviewed excerpts to share with your chat provider.
+
 ---
 
 ## 🔌 AI Providers
@@ -269,6 +282,7 @@ A: A reusable AI persona. Like having different experts on call—writing coach 
 - AI tools require approval before execution, and vault/web search results must be selected before sharing
 - Custom web-search endpoints receive your query and any configured bearer credential
 - Selecting Keenable sends the approved search query to Keenable, plus your optional Keenable API key when configured
+- Selecting Firecrawl sends the approved search query to Firecrawl, plus your Firecrawl API key
 - A note's frontmatter `url` can point requests elsewhere, but a host other than your configured provider address asks for a one-time approval before anything (API key, note text, linked notes) is sent. Review or revoke approvals under **Settings → ChatGPT MD → Trusted Custom Hosts**
 - Selecting Parallel sends the approved public search query to Parallel; selected source URLs and excerpts go to your chat provider
 - No tracking from this plugin

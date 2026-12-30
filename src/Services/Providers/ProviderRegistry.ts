@@ -46,11 +46,21 @@ export type SecretIdSettingKey =
   | "geminiApiKeySecretId"
   | "zaiApiKeySecretId"
   | "webSearchApiKeySecretId"
-  | "keenableApiKeySecretId";
+  | "keenableApiKeySecretId"
+  | "firecrawlApiKeySecretId";
 
 export interface CredentialDefinition {
-  category: "openai" | "atlascloud" | "openrouter" | "anthropic" | "gemini" | "zai" | "web-search" | "keenable-search";
-  legacySetting: ApiKeySettingKey | "webSearchApiKey" | "keenableApiKey";
+  category:
+    | "openai"
+    | "atlascloud"
+    | "openrouter"
+    | "anthropic"
+    | "gemini"
+    | "zai"
+    | "web-search"
+    | "keenable-search"
+    | "firecrawl-search";
+  legacySetting: ApiKeySettingKey | "webSearchApiKey" | "keenableApiKey" | "firecrawlApiKey";
   secretIdSetting: SecretIdSettingKey;
   ownedSecretId: string;
   label: string;
@@ -295,11 +305,20 @@ export const KEENABLE_SEARCH_CREDENTIAL: CredentialDefinition = {
   label: "Keenable",
 };
 
+export const FIRECRAWL_SEARCH_CREDENTIAL: CredentialDefinition = {
+  category: "firecrawl-search",
+  legacySetting: "firecrawlApiKey",
+  secretIdSetting: "firecrawlApiKeySecretId",
+  ownedSecretId: "chatgpt-md-firecrawl-api-key",
+  label: "Firecrawl",
+};
+
 export function getCredentialDefinitions(): readonly CredentialDefinition[] {
   return [
     ...PROVIDER_DEFINITIONS.flatMap((provider) => (provider.credential ? [provider.credential] : [])),
     WEB_SEARCH_CREDENTIAL,
     KEENABLE_SEARCH_CREDENTIAL,
+    FIRECRAWL_SEARCH_CREDENTIAL,
   ];
 }
 

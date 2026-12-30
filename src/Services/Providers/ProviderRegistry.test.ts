@@ -39,7 +39,9 @@ describe("ProviderRegistry", () => {
     const required = getProviderDefinitions()
       .filter((p) => p.requiresApiKey)
       .map((p) => p.id);
-    expect(credentials.map((c) => c.category).sort()).toEqual([...required, "web-search", "keenable-search"].sort());
+    expect(credentials.map((c) => c.category).sort()).toEqual(
+      [...required, "web-search", "keenable-search", "firecrawl-search"].sort()
+    );
     expect(new Set(credentials.map((item) => item.legacySetting)).size).toBe(credentials.length);
     expect(new Set(credentials.map((item) => item.secretIdSetting)).size).toBe(credentials.length);
     expect(new Set(credentials.map((item) => item.ownedSecretId)).size).toBe(credentials.length);

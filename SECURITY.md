@@ -32,4 +32,5 @@ The maintainers will acknowledge and triage reports as availability permits and 
 - Custom web-search endpoints receive the search query and, when configured, a bearer credential.
 - The opt-in Parallel search provider sends only the approved public query and a fixed objective to its Unified MCP server, without search credentials, note bodies, or chat history. Only selected source titles, URLs, and excerpts enter the continuation context.
 - The opt-in Keenable search provider receives the approved query, requested result count, plugin identifier and optional Keenable key. It uses a separate credential from Brave and custom search. Only selected titles, URLs and reviewed excerpts enter the chat.
+- The opt-in Firecrawl search provider receives the approved query, requested result count, plugin identifier and Firecrawl key. It uses a separate credential from Brave and custom search. Only selected titles, URLs and reviewed excerpts enter the chat.
 - Debug logs are designed not to include credentials, prompts, note bodies, or tool-result contents. Review and sanitize logs before sharing them.
