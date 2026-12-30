@@ -515,13 +515,15 @@ const SETTINGS_SCHEMA: SettingDefinition[] = [
     id: "webSearchProvider",
     name: "Alternative Search Provider",
     description:
-      "Choose Brave, a custom endpoint, Parallel or Keenable. Parallel and Keenable work without a key. Rate limits apply.",
+      "Choose Brave, a custom endpoint, Parallel, Keenable or Firecrawl. Parallel and Keenable work without a key, " +
+      "and Firecrawl needs one. Rate limits apply.",
     type: "dropdown",
     options: {
       brave: "Brave Search (Default)",
       custom: "Custom API Endpoint",
       parallel: "Parallel (keyless)",
       keenable: "Keenable",
+      firecrawl: "Firecrawl",
     },
     group: "Tool Calling",
   },
@@ -534,6 +536,17 @@ const SETTINGS_SCHEMA: SettingDefinition[] = [
     type: "credential",
     secretIdSetting: "keenableApiKeySecretId",
     placeholder: "your Keenable API key",
+    group: "Tool Calling",
+  },
+  {
+    id: "firecrawlApiKey",
+    name: "Firecrawl API key",
+    description:
+      "API key for Firecrawl search, required when Firecrawl is the selected provider. " +
+      "The Brave Search key is never sent to Firecrawl.",
+    type: "credential",
+    secretIdSetting: "firecrawlApiKeySecretId",
+    placeholder: "your Firecrawl API key",
     group: "Tool Calling",
   },
   {

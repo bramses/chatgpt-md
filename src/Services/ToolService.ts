@@ -80,6 +80,8 @@ export class ToolService {
       webSearchService: this.webSearchService,
       resolveWebSearchCredential: () => this.apiAuthService.resolveWebSearchCredential(this.settingsService),
       resolveKeenableSearchCredential: () => this.apiAuthService.resolveKeenableSearchCredential(this.settingsService),
+      resolveFirecrawlSearchCredential: () =>
+        this.apiAuthService.resolveFirecrawlSearchCredential(this.settingsService),
     }).forEach((toolDefinition, name) => this.registerTool(name, toolDefinition));
   }
 
@@ -95,6 +97,7 @@ export class ToolService {
    * - Brave provider: requires API key
    * - Custom provider: requires API URL
    * - Parallel and Keenable work without a key.
+   * - Firecrawl provider: requires the dedicated Firecrawl API key
    *
    * @param settings - Plugin settings containing web search configuration
    * @returns true if web search is properly configured, false otherwise
@@ -103,6 +106,9 @@ export class ToolService {
     if (settings.webSearchProvider === "parallel" || settings.webSearchProvider === "keenable") return true;
     if (settings.webSearchProvider === "brave") {
       return this.apiAuthService.resolveWebSearchCredential(settings).length > 0;
+    }
+    if (settings.webSearchProvider === "firecrawl") {
+      return this.apiAuthService.resolveFirecrawlSearchCredential(settings).trim().length > 0;
     }
     if (settings.webSearchProvider === "custom") {
       return !!settings.webSearchApiUrl && settings.webSearchApiUrl.trim().length > 0;

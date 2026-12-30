@@ -3,6 +3,7 @@ import { ChatGPT_MDSettings } from "src/Models/Config";
 import {
   CredentialDefinition,
   findProviderDefinition,
+  FIRECRAWL_SEARCH_CREDENTIAL,
   getCredentialDefinitions,
   KEENABLE_SEARCH_CREDENTIAL,
   WEB_SEARCH_CREDENTIAL,
@@ -100,6 +101,10 @@ export class ApiAuthService {
 
   resolveKeenableSearchCredential(settings: ChatGPT_MDSettings): string {
     return this.resolveCredential(settings, KEENABLE_SEARCH_CREDENTIAL);
+  }
+
+  resolveFirecrawlSearchCredential(settings: ChatGPT_MDSettings): string {
+    return this.resolveCredential(settings, FIRECRAWL_SEARCH_CREDENTIAL);
   }
 
   hasValidReference(settings: ChatGPT_MDSettings, definition: CredentialDefinition): boolean {
