@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Adds Atlas Cloud as an optional OpenAI-compatible provider with secure credential storage, model discovery, configurable defaults, and explicit `atlascloud@model-id` routing.
+- Adds Voight as an optional OpenAI-compatible provider with secure credential storage, model discovery, configurable defaults, and explicit `voight@model-id` routing.
 - Title inference uses credentials from plugin settings and checks the destination for the provider that will send the request.
 
 ## v3.3.2 - Request Host Guard and Dependency Upgrades

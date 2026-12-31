@@ -158,6 +158,7 @@ Choose which titles, URLs and reviewed excerpts to share with your chat provider
 |----------|-----------|------|
 | **OpenAI** | Reliable, GPT-4 | Pay per use |
 | **Atlas Cloud** | OpenAI-compatible access to multiple text models | Pay per use |
+| **Voight** | One key for Qwen, GLM, Gemini, Mistral and other models | Prepaid credit |
 | **Anthropic** | Claude, great for long docs | Pay per use |
 | **Gemini** | Google's models | Pay per use |
 | **OpenRouter** | Access to ALL models | Pay per use |
@@ -168,6 +169,7 @@ Choose which titles, URLs and reviewed excerpts to share with your chat provider
 **Model prefix examples:**
 - OpenAI: `openai@gpt-4.1-mini` (unprefixed OpenAI model IDs also work)
 - Atlas Cloud: `atlascloud@deepseek-ai/deepseek-v4-pro`
+- Voight: `voight@qwen/qwen4-35b-a3b`
 - Anthropic: `anthropic@claude-sonnet-4-20250514`
 - Gemini: `gemini@gemini-2.5-flash-lite`
 - OpenRouter: `openrouter@openai/gpt-4.1-mini`
@@ -176,6 +178,8 @@ Choose which titles, URLs and reviewed excerpts to share with your chat provider
 OpenAI search-preview models such as `openai@gpt-4o-mini-search-preview` are supported through OpenAI's chat-completions endpoint.
 
 For Atlas Cloud, add a key from the [Atlas Cloud console](https://www.atlascloud.ai/) under Settings → ChatGPT MD → API Keys. Choose a model with **Select Model** or use `atlascloud@model-id` in the note. Adding the key or setting a URL alone does not select Atlas Cloud.
+
+For Voight, create a key in the [Voight dashboard](https://dashboard.voight.xyz/keys) and add it under Settings → ChatGPT MD → API Keys. Choose a model with **Select Model** or use `voight@model-id` in the note. Reasoning counts toward `max_tokens`, so the default for Voight is 4096.
 
 ---
 

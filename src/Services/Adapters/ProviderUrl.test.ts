@@ -3,6 +3,7 @@ import { AtlasCloudAdapter } from "./AtlasCloudAdapter";
 import { GeminiAdapter } from "./GeminiAdapter";
 import { OpenAIAdapter } from "./OpenAIAdapter";
 import { OpenRouterAdapter } from "./OpenRouterAdapter";
+import { VoightAdapter } from "./VoightAdapter";
 import { ZaiAdapter } from "./ZaiAdapter";
 
 describe("provider API path suffixes", () => {
@@ -11,6 +12,8 @@ describe("provider API path suffixes", () => {
     [new OpenAIAdapter(), "https://example.com/v1", ""],
     [new AtlasCloudAdapter(), "https://api.atlascloud.ai", "/v1"],
     [new AtlasCloudAdapter(), "https://api.atlascloud.ai/v1", ""],
+    [new VoightAdapter(), "https://gateway.voight.xyz", "/v1"],
+    [new VoightAdapter(), "https://gateway.voight.xyz/v1", ""],
     [new AnthropicAdapter(), "https://api.anthropic.com", "/v1"],
     [new AnthropicAdapter(), "https://example.com/v1", ""],
     [new GeminiAdapter(), "https://generativelanguage.googleapis.com", "/v1beta"],
