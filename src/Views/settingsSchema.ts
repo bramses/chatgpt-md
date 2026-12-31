@@ -9,6 +9,7 @@ import {
   DEFAULT_OLLAMA_CONFIG,
   DEFAULT_OPENAI_CONFIG,
   DEFAULT_OPENROUTER_CONFIG,
+  DEFAULT_VOIGHT_CONFIG,
   DEFAULT_ZAI_CONFIG,
 } from "src/Services/DefaultConfigs";
 
@@ -61,6 +62,15 @@ const SETTINGS_SCHEMA: SettingDefinition[] = [
     type: "credential",
     secretIdSetting: "atlascloudApiKeySecretId",
     placeholder: "your Atlas Cloud API key",
+    group: "API Keys",
+  },
+  {
+    id: "voightApiKey",
+    name: "Voight API Key",
+    description: "API key for Voight's OpenAI-compatible LLM API",
+    type: "credential",
+    secretIdSetting: "voightApiKeySecretId",
+    placeholder: "your Voight API key",
     group: "API Keys",
   },
   {
@@ -239,6 +249,47 @@ const SETTINGS_SCHEMA: SettingDefinition[] = [
     ["atlascloudDefaultTopP", "Top P", "1"],
     ["atlascloudDefaultPresencePenalty", "Presence Penalty", "0"],
     ["atlascloudDefaultFrequencyPenalty", "Frequency Penalty", "0"],
+  ]),
+
+  // Voight Defaults
+  {
+    id: "voightUrl",
+    name: "API URL",
+    description: `URL for Voight's OpenAI-compatible LLM API\nDefault URL: ${DEFAULT_VOIGHT_CONFIG.url}`,
+    type: "text",
+    placeholder: DEFAULT_VOIGHT_CONFIG.url,
+    group: "Voight",
+  },
+  {
+    id: "voightDefaultModel",
+    name: "Default Model",
+    description: "Default model for Voight chats. Include the voight@ prefix.",
+    type: "text",
+    placeholder: DEFAULT_VOIGHT_CONFIG.model,
+    group: "Voight",
+  },
+  {
+    id: "voightDefaultTemperature",
+    valueType: "number",
+    name: "Default Temperature",
+    description: "Default temperature for Voight chats (0.0 to 2.0)",
+    type: "text",
+    placeholder: "0.7",
+    group: "Voight",
+  },
+  {
+    id: "voightDefaultMaxTokens",
+    valueType: "number",
+    name: "Default Max Tokens",
+    description: "Default max tokens for Voight chats. Reasoning counts toward this limit.",
+    type: "text",
+    placeholder: "4096",
+    group: "Voight",
+  },
+  ...numericProviderSettings("Voight", [
+    ["voightDefaultTopP", "Top P", "1"],
+    ["voightDefaultPresencePenalty", "Presence Penalty", "0"],
+    ["voightDefaultFrequencyPenalty", "Frequency Penalty", "0"],
   ]),
 
   // Anthropic Defaults

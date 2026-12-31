@@ -44,6 +44,12 @@ describe("isUrlTrustedForProvider", () => {
     expect(isUrlTrustedForProvider(ATTACKER_URL, "atlascloud", settingsWith())).toBe(false);
   });
 
+  it("trusts the Voight default address for voight only", () => {
+    expect(isUrlTrustedForProvider("https://gateway.voight.xyz/v1", "voight", settingsWith())).toBe(true);
+    expect(isUrlTrustedForProvider("https://gateway.voight.xyz/v1", "openai", settingsWith())).toBe(false);
+    expect(isUrlTrustedForProvider(ATTACKER_URL, "voight", settingsWith())).toBe(false);
+  });
+
   it("allows the address configured in settings", () => {
     expect(isUrlTrustedForProvider("https://api.openai.com/v1", "openai", settingsWith())).toBe(true);
   });

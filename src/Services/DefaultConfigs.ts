@@ -6,6 +6,7 @@ import {
   AI_SERVICE_OLLAMA,
   AI_SERVICE_OPENAI,
   AI_SERVICE_OPENROUTER,
+  AI_SERVICE_VOIGHT,
   AI_SERVICE_ZAI,
 } from "src/Constants";
 
@@ -22,6 +23,25 @@ export const DEFAULT_ATLASCLOUD_CONFIG = {
   title: "Untitled",
   top_p: 1,
   url: "https://api.atlascloud.ai",
+};
+
+/**
+ * Default configuration for Voight
+ */
+export const DEFAULT_VOIGHT_CONFIG = {
+  aiService: AI_SERVICE_VOIGHT,
+  frequency_penalty: 0,
+  // Reasoning counts toward this limit, so it is higher than for the other providers.
+  max_tokens: 4096,
+  model: "voight@qwen/qwen4-35b-a3b",
+  presence_penalty: 0,
+  stream: true,
+  system_commands: null,
+  tags: [],
+  temperature: 0.7,
+  title: "Untitled",
+  top_p: 1,
+  url: "https://gateway.voight.xyz",
 };
 
 /**

@@ -12,6 +12,7 @@ import {
   AI_SERVICE_OLLAMA,
   AI_SERVICE_OPENAI,
   AI_SERVICE_OPENROUTER,
+  AI_SERVICE_VOIGHT,
 } from "src/Constants";
 
 describe("getDefaultConfigForService", () => {
@@ -25,6 +26,12 @@ describe("getDefaultConfigForService", () => {
     const config = getDefaultConfigForService(AI_SERVICE_ATLASCLOUD);
     expect(config.aiService).toBe("atlascloud");
     expect(config.url).toContain("atlascloud.ai");
+  });
+
+  it("returns Voight config for voight", () => {
+    const config = getDefaultConfigForService(AI_SERVICE_VOIGHT);
+    expect(config.aiService).toBe("voight");
+    expect(config.url).toContain("gateway.voight.xyz");
   });
 
   it("returns Anthropic config for anthropic", () => {
@@ -180,6 +187,7 @@ describe("getApiUrlsFromFrontmatter", () => {
     const urls = getApiUrlsFromFrontmatter({});
     expect(urls).toHaveProperty(AI_SERVICE_OPENAI);
     expect(urls).toHaveProperty(AI_SERVICE_ATLASCLOUD);
+    expect(urls).toHaveProperty(AI_SERVICE_VOIGHT);
     expect(urls).toHaveProperty(AI_SERVICE_ANTHROPIC);
     expect(urls).toHaveProperty(AI_SERVICE_GEMINI);
     expect(urls).toHaveProperty(AI_SERVICE_OLLAMA);

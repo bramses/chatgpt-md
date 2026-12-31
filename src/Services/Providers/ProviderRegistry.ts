@@ -7,6 +7,7 @@ import {
   AI_SERVICE_OLLAMA,
   AI_SERVICE_OPENAI,
   AI_SERVICE_OPENROUTER,
+  AI_SERVICE_VOIGHT,
   AI_SERVICE_ZAI,
   AiServiceType,
 } from "src/Constants";
@@ -18,12 +19,14 @@ import {
   DEFAULT_OLLAMA_CONFIG,
   DEFAULT_OPENAI_CONFIG,
   DEFAULT_OPENROUTER_CONFIG,
+  DEFAULT_VOIGHT_CONFIG,
   DEFAULT_ZAI_CONFIG,
 } from "src/Services/DefaultConfigs";
 import { ProviderAdapter } from "src/Services/Adapters/ProviderAdapter";
 import { ProviderFactory } from "src/Types/ProviderTypes";
 import { OpenAIAdapter } from "src/Services/Adapters/OpenAIAdapter";
 import { AtlasCloudAdapter } from "src/Services/Adapters/AtlasCloudAdapter";
+import { VoightAdapter } from "src/Services/Adapters/VoightAdapter";
 import { AnthropicAdapter } from "src/Services/Adapters/AnthropicAdapter";
 import { GeminiAdapter } from "src/Services/Adapters/GeminiAdapter";
 import { LmStudioAdapter } from "src/Services/Adapters/LmStudioAdapter";
@@ -37,10 +40,17 @@ import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 
 export type ApiKeySettingKey =
-  "apiKey" | "atlascloudApiKey" | "openrouterApiKey" | "anthropicApiKey" | "geminiApiKey" | "zaiApiKey";
+  | "apiKey"
+  | "atlascloudApiKey"
+  | "voightApiKey"
+  | "openrouterApiKey"
+  | "anthropicApiKey"
+  | "geminiApiKey"
+  | "zaiApiKey";
 export type SecretIdSettingKey =
   | "apiKeySecretId"
   | "atlascloudApiKeySecretId"
+  | "voightApiKeySecretId"
   | "openrouterApiKeySecretId"
   | "anthropicApiKeySecretId"
   | "geminiApiKeySecretId"
@@ -49,7 +59,16 @@ export type SecretIdSettingKey =
   | "keenableApiKeySecretId";
 
 export interface CredentialDefinition {
-  category: "openai" | "atlascloud" | "openrouter" | "anthropic" | "gemini" | "zai" | "web-search" | "keenable-search";
+  category:
+    | "openai"
+    | "atlascloud"
+    | "voight"
+    | "openrouter"
+    | "anthropic"
+    | "gemini"
+    | "zai"
+    | "web-search"
+    | "keenable-search";
   legacySetting: ApiKeySettingKey | "webSearchApiKey" | "keenableApiKey";
   secretIdSetting: SecretIdSettingKey;
   ownedSecretId: string;
@@ -59,6 +78,7 @@ export interface CredentialDefinition {
 export type UrlSettingKey =
   | "openaiUrl"
   | "atlascloudUrl"
+  | "voightUrl"
   | "openrouterUrl"
   | "ollamaUrl"
   | "lmstudioUrl"
@@ -153,6 +173,34 @@ export const PROVIDER_DEFINITIONS: readonly ProviderDefinition[] = [
       max_tokens: settings.atlascloudDefaultMaxTokens,
       presence_penalty: settings.atlascloudDefaultPresencePenalty,
       frequency_penalty: settings.atlascloudDefaultFrequencyPenalty,
+    }),
+  },
+  {
+    id: AI_SERVICE_VOIGHT,
+    label: "Voight",
+    requiresModelPrefix: true,
+    requiresApiKey: true,
+    local: false,
+    apiKeySetting: "voightApiKey",
+    credential: {
+      category: "voight",
+      legacySetting: "voightApiKey",
+      secretIdSetting: "voightApiKeySecretId",
+      ownedSecretId: "chatgpt-md-voight-api-key",
+      label: "Voight",
+    },
+    urlSetting: "voightUrl",
+    defaultUrl: DEFAULT_VOIGHT_CONFIG.url,
+    defaultConfig: DEFAULT_VOIGHT_CONFIG,
+    createAdapter: () => new VoightAdapter(),
+    createProviderFactory: () => createOpenAICompatible,
+    getFrontmatterFields: (settings) => ({
+      model: settings.voightDefaultModel,
+      temperature: settings.voightDefaultTemperature,
+      top_p: settings.voightDefaultTopP,
+      max_tokens: settings.voightDefaultMaxTokens,
+      presence_penalty: settings.voightDefaultPresencePenalty,
+      frequency_penalty: settings.voightDefaultFrequencyPenalty,
     }),
   },
   {

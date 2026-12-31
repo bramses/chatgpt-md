@@ -6,6 +6,7 @@ import {
 } from "../Constants";
 import {
   DEFAULT_ATLASCLOUD_CONFIG,
+  DEFAULT_VOIGHT_CONFIG,
   DEFAULT_ANTHROPIC_CONFIG,
   DEFAULT_GEMINI_CONFIG,
   DEFAULT_LMSTUDIO_CONFIG,
@@ -39,6 +40,7 @@ temperature: ${DEFAULT_OPENAI_CONFIG.temperature}
  *
  * - apiKey: Used for OpenAI API authentication (Bearer token)
  * - atlascloudApiKey: Used for Atlas Cloud API authentication
+ * - voightApiKey: Used for Voight API authentication
  * - openrouterApiKey: Used for OpenRouter API authentication
  * - anthropicApiKey: Used for Anthropic API authentication (x-api-key header)
  * - geminiApiKey: Used for Gemini API authentication (x-goog-api-key header)
@@ -50,6 +52,9 @@ export interface ApiKeySettings {
   /** API Key for Atlas Cloud's OpenAI-compatible LLM API */
   atlascloudApiKey: string;
   atlascloudApiKeySecretId: string;
+  /** API Key for Voight's OpenAI-compatible LLM API */
+  voightApiKey: string;
+  voightApiKeySecretId: string;
   /** API Key for OpenRouter - used for OpenRouter proxy API calls */
   openrouterApiKey: string;
   openrouterApiKeySecretId: string;
@@ -134,6 +139,15 @@ export interface AtlasCloudFrontmatterSettings {
   atlascloudDefaultFrequencyPenalty: number;
 }
 
+export interface VoightFrontmatterSettings {
+  voightDefaultModel: string;
+  voightDefaultTemperature: number;
+  voightDefaultTopP: number;
+  voightDefaultMaxTokens: number;
+  voightDefaultPresencePenalty: number;
+  voightDefaultFrequencyPenalty: number;
+}
+
 /**
  * Provider-specific frontmatter settings for Anthropic
  */
@@ -211,6 +225,8 @@ export interface ServiceUrlSettings {
   openaiUrl: string;
   /** URL for Atlas Cloud's OpenAI-compatible LLM API */
   atlascloudUrl: string;
+  /** URL for Voight's OpenAI-compatible LLM API */
+  voightUrl: string;
   /** URL for OpenRouter API */
   openrouterUrl: string;
   /** URL for Ollama API */
@@ -259,6 +275,7 @@ export interface ChatGPT_MDSettings
     WebSearchSettings,
     OpenAIFrontmatterSettings,
     AtlasCloudFrontmatterSettings,
+    VoightFrontmatterSettings,
     AnthropicFrontmatterSettings,
     GeminiFrontmatterSettings,
     OpenRouterFrontmatterSettings,
@@ -300,6 +317,8 @@ export const DEFAULT_SETTINGS: ChatGPT_MDSettings = {
   apiKeySecretId: "",
   atlascloudApiKey: "",
   atlascloudApiKeySecretId: "",
+  voightApiKey: "",
+  voightApiKeySecretId: "",
   openrouterApiKey: "",
   openrouterApiKeySecretId: "",
   anthropicApiKey: "",
@@ -312,6 +331,7 @@ export const DEFAULT_SETTINGS: ChatGPT_MDSettings = {
   // Service URLs
   openaiUrl: DEFAULT_OPENAI_CONFIG.url,
   atlascloudUrl: DEFAULT_ATLASCLOUD_CONFIG.url,
+  voightUrl: DEFAULT_VOIGHT_CONFIG.url,
   openrouterUrl: DEFAULT_OPENROUTER_CONFIG.url,
   ollamaUrl: DEFAULT_OLLAMA_CONFIG.url,
   lmstudioUrl: DEFAULT_LMSTUDIO_CONFIG.url,
@@ -366,6 +386,14 @@ export const DEFAULT_SETTINGS: ChatGPT_MDSettings = {
   atlascloudDefaultMaxTokens: DEFAULT_ATLASCLOUD_CONFIG.max_tokens,
   atlascloudDefaultPresencePenalty: DEFAULT_ATLASCLOUD_CONFIG.presence_penalty,
   atlascloudDefaultFrequencyPenalty: DEFAULT_ATLASCLOUD_CONFIG.frequency_penalty,
+
+  // Voight Defaults
+  voightDefaultModel: DEFAULT_VOIGHT_CONFIG.model,
+  voightDefaultTemperature: DEFAULT_VOIGHT_CONFIG.temperature,
+  voightDefaultTopP: DEFAULT_VOIGHT_CONFIG.top_p,
+  voightDefaultMaxTokens: DEFAULT_VOIGHT_CONFIG.max_tokens,
+  voightDefaultPresencePenalty: DEFAULT_VOIGHT_CONFIG.presence_penalty,
+  voightDefaultFrequencyPenalty: DEFAULT_VOIGHT_CONFIG.frequency_penalty,
 
   // Anthropic Defaults
   anthropicDefaultModel: DEFAULT_ANTHROPIC_CONFIG.model,

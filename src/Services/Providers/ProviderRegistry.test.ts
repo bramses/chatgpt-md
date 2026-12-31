@@ -58,6 +58,14 @@ describe("ProviderRegistry", () => {
     expect(getProviderFactory("atlascloud")).toBeDefined();
   });
 
+  it("routes Voight through its OpenAI-compatible factory and URL", () => {
+    const provider = getProviderDefinition("voight");
+
+    expect(provider.createAdapter().type).toBe("voight");
+    expect(getProviderUrl(DEFAULT_SETTINGS, provider)).toBe("https://gateway.voight.xyz");
+    expect(getProviderFactory("voight")).toBeDefined();
+  });
+
   it("creates an adapter for every provider", () => {
     const adapters = createProviderAdapters();
 

@@ -9,7 +9,7 @@ it("honors every registered prefix before legacy URL detection", () => {
   expect(aiProviderFromUrl("https://openrouter.ai", "owner/model")).toBe("openrouter");
 });
 
-describe.each(["atlascloud"] as const)("%s opt-in routing", (id) => {
+describe.each(["atlascloud", "voight"] as const)("%s opt-in routing", (id) => {
   const { defaultUrl, apiKeySetting } = getProviderDefinition(id);
   it("does not switch existing endpoints to the new provider", () => {
     expect(aiProviderFromUrl(defaultUrl + "/v1", "owner/model")).toBeUndefined();
